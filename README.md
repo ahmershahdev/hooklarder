@@ -1,0 +1,49 @@
+# HookLarder
+
+Keeps every incoming webhook, warns when its format changes, and replays it on demand.
+
+## The problem
+
+A payment provider renames one field. Your handler throws, the provider retries for a while and then gives up. The
+events are gone, and nobody can say when the format changed. Storing and retrying deliveries helps with outages, but
+the first sign of a format change is still a broken handler.
+
+## What makes it different
+
+- Learns the shape of each event type and reports added, removed and retyped fields with the first event that differed
+- Stores the exact body bytes and the headers, so a replay sends the same body the provider sent
+- Accepts and stores first, then delivers, so an outage in your handler does not lose events
+- Replays a filtered range to production, staging or a laptop, at a controlled rate
+- A Tekton task replays real stored events against a new build before it ships
+
+## Status
+
+Planning. No code yet, so everything above describes the goal. The tasks for each milestone are in
+[docs/roadmap.md](docs/roadmap.md).
+
+| Milestone | Target | Result |
+| --- | --- | --- |
+| M1 MVP: receive, store, replay | 2027-10-24 | A GitHub webhook is stored, delivered, and replayed with the same body. |
+| M2 Format change detection | 2027-11-07 | Know about a changed payload before the handler breaks. |
+| M3 Sources, filters and bulk replay | 2027-11-21 | Recover from a bad day in minutes. |
+| M4 Web app and Tekton task | 2027-12-05 | Daily use by developers and by pipelines. |
+| M5 Packaging and v1.0.0 | 2027-12-19 | Someone else can install it from Artifact Hub. |
+
+## Stack
+
+Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,
+GitHub Actions.
+
+Planned [Artifact Hub](https://artifacthub.io) listings: Helm chart, Tekton task.
+
+## Out of scope
+
+Sending webhooks to your customers, payload transformation, workflow automation, a hosted service.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report security problems as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache-2.0](LICENSE).
