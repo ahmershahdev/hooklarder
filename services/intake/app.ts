@@ -1,20 +1,26 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import {
-  BadRequestException, Controller, Inject, Module, Param, Post, Req,
-  ServiceUnavailableException, type INestApplication,
+  BadRequestException, Controller, Inject, Module, NotFoundException, Param, Post, Req,
+  ServiceUnavailableException, UnauthorizedException, type INestApplication,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import express, { type Request } from 'express';
 import { Binary } from 'mongodb';
+import type { SourceConfig } from '../../packages/config/sources.js';
+import { verifySignature } from './signatures.js';
 import type { EventStore } from '../../packages/storage/events.js';
 
 const STORE = Symbol('EventStore');
+const SOURCES = Symbol('Sources');
 export const MAX_BODY_BYTES = 1024 * 1024;
 
 @Controller('hooks')
 class IntakeController {
-  constructor(@Inject(STORE) private readonly store: EventStore) {}
+  constructor(
+    @Inject(STORE) private readonly store: EventStore,
+    @Inject(SOURCES) private readonly sources: ReadonlyMap<string, SourceConfig>,
+  ) {}
 
   @Post(':source')
   async receive(@Param('source') source: string, @Req() request: Request) {
@@ -22,6 +28,11 @@ class IntakeController {
       throw new BadRequestException('Invalid source');
     }
     const body = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
+    const config = this.sources.get(source);
+    if (!config) throw new NotFoundException('Source not found');
+    if (!verifySignature(config, body, request.rawHeaders)) {
+      throw new UnauthorizedException('Invalid webhook signature');
+    }
     const id = randomUUID();
 
     try {
@@ -39,10 +50,10 @@ class IntakeController {
   }
 }
 
-export async function createIntake(store: EventStore): Promise<INestApplication> {
+export async function createIntake(store: EventStore, sources: ReadonlyMap<string, SourceConfig>): Promise<INestApplication> {
   @Module({
     controllers: [IntakeController],
-    providers: [{ provide: STORE, useValue: store }],
+    providers: [{ provide: STORE, useValue: store }, { provide: SOURCES, useValue: sources }],
   })
   class IntakeModule {}
 

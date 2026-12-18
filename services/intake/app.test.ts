@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+import { loadSources } from '../../packages/config/sources.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { StoredEvent } from '../../packages/storage/events.js';
@@ -6,9 +8,22 @@ import { createIntake, MAX_BODY_BYTES } from './app.js';
 let app: INestApplication | undefined;
 
 async function start(insert: (event: StoredEvent) => Promise<void>) {
-  app = await createIntake({ insert });
+  app = await createIntake({ insert }, loadSources(JSON.stringify({
+    github: { provider: 'github', secret: 'fixture' },
+    generic: { provider: 'generic', secret: 'fixture' },
+  })));
   await app.listen(0, '127.0.0.1');
   return (await app.getUrl()) + '/hooks/github';
+}
+
+function signedRequest(url: string, body: Buffer | string, extra: Record<string, string> = {}) {
+  const signature = 'sha256=' + createHmac('sha256', 'fixture').update(body).digest('hex');
+  const header = url.endsWith('/generic') ? 'x-hooklarder-signature' : 'x-hub-signature-256';
+  return fetch(url, {
+    method: 'POST',
+    headers: { [header]: signature, ...extra },
+    body: typeof body === 'string' ? body : new Uint8Array(body),
+  });
 }
 
 afterEach(async () => {
@@ -21,10 +36,8 @@ describe('intake', () => {
     const body = Buffer.from([0xff, 0, 0x7b, 0x20, 0x7d, 0x0a]);
     const insert = vi.fn<(event: StoredEvent) => Promise<void>>().mockResolvedValue(undefined);
     const url = await start(insert);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-github-event': 'push' },
-      body,
+    const response = await signedRequest(url, body, {
+      'content-type': 'application/json', 'x-github-event': 'push',
     });
     expect(response.status).toBe(201);
     const event = insert.mock.calls[0]?.[0];
@@ -41,7 +54,7 @@ describe('intake', () => {
     const insert = vi.fn<(event: StoredEvent) => Promise<void>>().mockReturnValue(pending);
     const url = await start(insert);
     let acknowledged = false;
-    const response = fetch(url, { method: 'POST', body: '{}' }).then((result) => {
+    const response = signedRequest(url, '{}').then((result) => {
       acknowledged = true;
       return result;
     });
@@ -56,13 +69,13 @@ describe('intake', () => {
 
   it('returns an error on a failed write', async () => {
     const url = await start(async () => { throw new Error('offline'); });
-    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(503);
+    expect((await signedRequest(url, '{}')).status).toBe(503);
   });
 
   it('rejects oversized bodies before writing', async () => {
     const insert = vi.fn<(event: StoredEvent) => Promise<void>>();
     const url = await start(insert);
-    const response = await fetch(url, { method: 'POST', body: 'x'.repeat(MAX_BODY_BYTES + 1) });
+    const response = await signedRequest(url, 'x'.repeat(MAX_BODY_BYTES + 1));
     expect(response.status).toBe(413);
     expect(insert).not.toHaveBeenCalled();
   });
@@ -70,8 +83,22 @@ describe('intake', () => {
   it('rejects invalid source identifiers', async () => {
     const insert = vi.fn<(event: StoredEvent) => Promise<void>>();
     const url = await start(insert);
-    const response = await fetch(url.replace('github', 'invalid%20source'), { method: 'POST', body: '{}' });
+    const response = await signedRequest(url.replace('github', 'invalid%20source'), '{}');
     expect(response.status).toBe(400);
     expect(insert).not.toHaveBeenCalled();
+  });
+  it('rejects missing signatures and undefined sources without writing', async () => {
+    const insert = vi.fn<(event: StoredEvent) => Promise<void>>();
+    const url = await start(insert);
+    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(401);
+    expect((await signedRequest(url.replace('github', 'unknown'), '{}')).status).toBe(404);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('accepts generic signatures using the configured provider', async () => {
+    const insert = vi.fn<(event: StoredEvent) => Promise<void>>().mockResolvedValue(undefined);
+    const url = (await start(insert)).replace('github', 'generic');
+    expect((await signedRequest(url, '{}')).status).toBe(201);
+    expect(insert).toHaveBeenCalledOnce();
   });
 });

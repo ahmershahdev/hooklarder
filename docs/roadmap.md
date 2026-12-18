@@ -9,7 +9,7 @@ Target: 2027-10-24. A GitHub webhook is stored, delivered, and replayed with the
 
 - [x] npm workspace skeleton with linting, type checks, tests and CI
 - [x] Intake endpoint with size limits that stores raw bytes and headers
-- [ ] GitHub and generic HMAC signature checks on the raw body
+- [x] GitHub and generic HMAC signature checks on the raw body
 - [ ] Delivery through NATS JetStream with backoff and a dead-letter list
 - [ ] Replay one event through the API
 - [ ] Docker Compose setup and a test that kills each service mid-delivery
