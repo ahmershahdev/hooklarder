@@ -1,6 +1,105 @@
-# HookLarder
+<!-- markdownlint-disable MD033 -->
+<div align="center">
+  <img src="services/web/public/favicon.svg" width="96" height="96" alt="HookLarder logo">
+  <h1>HookLarder</h1>
+  <p>Keep incoming webhooks, detect format changes, and replay on demand.</p>
+  <p>
+    <a href="https://ahmershahdev.github.io/hooklarder/">Website</a> ·
+    <a href="https://ahmershahdev.github.io/hooklarder/docs/">Installation</a> ·
+    <a href="https://github.com/ahmershahdev/hooklarder/releases/latest">Release</a> ·
+    <a href="https://github.com/ahmershahdev/hooklarder/wiki">Wiki</a>
+  </p>
+</div>
+<!-- markdownlint-enable MD033 -->
 
-Keeps every incoming webhook, warns when its format changes, and replays it on demand.
+## Screenshots
+
+The self-hosted interface with synthetic fixture events and redacted payload samples.
+
+| Product overview | Installation guide |
+| --- | --- |
+| ![HookLarder landing page](docs/screenshots/landing.webp) | ![Installation guide](docs/screenshots/installation.webp) |
+| **Event archive and delivery history** | **Format change detection** |
+| ![Event details and replay](docs/screenshots/events.webp) | ![Format history](docs/screenshots/formats.webp) |
+
+## Quick start
+
+Install Docker with Compose and Node.js 24, then clone and configure the project.
+
+```sh
+git clone https://github.com/ahmershahdev/hooklarder.git
+cd hooklarder
+cp .env.example .env
+```
+
+Set distinct passwords and API credentials, an encryption key, and your source definitions in `.env` using the
+[installation guide](https://ahmershahdev.github.io/hooklarder/docs/).
+Start the stack with `docker compose up -d --build`.
+Access your console at `http://localhost:3000/app/`. For Kubernetes, see the [Helm chart](charts/hooklarder/README.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Provider[Webhook provider] -->|Signed raw bytes| Intake[Intake]
+    Intake -->|Durable write| Mongo[(MongoDB)]
+    Mongo -->|Publish pending events| Courier[Courier]
+    Courier <--> JetStream[(NATS JetStream)]
+    Courier -->|Delivery and retry| Handler[Your handler]
+    Courier -->|Update delivery history| Mongo
+    Console[Web console] -->|Authenticated requests| API[API]
+    API -->|Search and replay| Mongo
+    API -->|Observe and compare| Schema[Schema inference]
+    Schema -->|Versioned observations and alerts| Mongo
+    Tekton[Tekton task] --> API
+```
+
+### Data model
+
+Logical relationships across MongoDB collections. Delivery attempts are embedded in each delivery document.
+
+```mermaid
+erDiagram
+    SOURCE_POLICY ||--o{ EVENT : governs
+    EVENT ||--o{ DELIVERY : delivered_as
+    EVENT ||--o{ EVENT_KEY : deduplicated_by
+    EVENT ||--o{ DUPLICATE : matched_by
+    EVENT ||--o| OBSERVATION : inspected_as
+    BASELINE ||--o{ OBSERVATION : compared_with
+    OBSERVATION ||--o| INSPECTION : reports
+    BULK_REPLAY }o--o{ EVENT : snapshots
+    EVENT {
+        string _id PK
+        string source
+        date receivedAt
+        binary body
+        object encryption
+    }
+    DELIVERY {
+        string _id PK
+        string eventId FK
+        string status
+        array history
+    }
+    BASELINE {
+        string _id PK
+        string eventType
+        number version
+        string shape
+    }
+    OBSERVATION {
+        string _id PK
+        string baselineId FK
+        number baselineVersion
+        string status
+    }
+    BULK_REPLAY {
+        string _id PK
+        array eventIds
+        string status
+        number rate
+    }
+```
 
 ## The problem
 
@@ -328,8 +427,17 @@ for the loaded image.
 
 ## Stack
 
-Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,
-GitHub Actions.
+| Layer | Technology |
+| --- | --- |
+| Services | Node.js 24, TypeScript, NestJS 12 |
+| Persistence and delivery | MongoDB, NATS JetStream |
+| Web interface | React, Vite, Geist |
+| Verification | Vitest, Playwright, axe-core |
+| Infrastructure | Docker Compose, Helm, Kubernetes, KEDA, kind |
+| CI and replay pipelines | GitHub Actions, Tekton |
+| Supply-chain security | Sigstore, SPDX SBOM, SLSA provenance |
+
+See the [changelog](CHANGELOG.md) and [security policy](SECURITY.md).
 
 The versioned [Helm repository index](charts/repository/index.yaml) and
 [Tekton task catalog](tekton/hooklarder-replay/README.md) are prepared for
