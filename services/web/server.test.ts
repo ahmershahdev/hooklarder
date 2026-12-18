@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
 import { once } from 'node:events';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createWebServer, noncePlaceholder } from './server.js';
 
@@ -33,6 +34,8 @@ beforeEach(async () => {
   await writeFile(join(directory, '404.html'), '<h1>Lost your way?</h1>');
   await writeFile(join(directory, 'robots.txt'), 'Disallow: /app');
   await writeFile(join(directory, 'assets/app-fixture.js'), 'export {};');
+  await writeFile(join(directory, 'assets/app-fixture.js.br'), brotliCompressSync('export {};'));
+  await writeFile(join(directory, 'assets/app-fixture.js.gz'), gzipSync('export {};'));
   backend = createServer((request, response) => {
     calls.push({ ...(request.url ? { path: request.url } : {}),
       ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
@@ -41,6 +44,23 @@ beforeEach(async () => {
   });
   web = createWebServer({ directory, apiOrigin: await listen(backend), publicOrigin, requestsPerMinute: 2 });
   url = await listen(web);
+});
+
+it('negotiates precompressed assets and keeps encoded variants out of public paths', async () => {
+  const path = url + '/assets/app-fixture.js';
+  const brotli = await fetch(path, { headers: { 'accept-encoding': 'br, gzip' } });
+  expect(brotli.headers.get('content-encoding')).toBe('br');
+  expect(brotli.headers.get('vary')).toBe('Accept-Encoding');
+  expect(await brotli.text()).toBe('export {};');
+  const gzip = await fetch(path, { headers: { 'accept-encoding': 'br;q=0, gzip;q=1' } });
+  expect(gzip.headers.get('content-encoding')).toBe('gzip');
+  expect(await gzip.text()).toBe('export {};');
+  const identity = await fetch(path, { headers: { 'accept-encoding': 'identity' } });
+  expect(identity.headers.get('content-encoding')).toBeNull();
+  expect(await identity.text()).toBe('export {};');
+  expect((await fetch(path, { headers: { 'accept-encoding': '*;q=0' } })).status).toBe(406);
+  expect((await fetch(path + '.br')).status).toBe(404);
+  expect((await fetch(url + '/app', { headers: { 'accept-encoding': 'br' } })).headers.get('content-encoding')).toBeNull();
 });
 
 it('returns a branded 404 with a nonindexable HTML response', async () => {
