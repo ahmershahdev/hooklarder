@@ -205,6 +205,33 @@ URL and token set. A new run uses the preview's immutable event snapshot. Supply
 same run on retries. The command waits for all delivery outcomes and exits nonzero for an empty set,
 expired events, handler errors (including unsuccessful attempts before a retry succeeds), or timeout.
 
+For Tekton Pipelines v1, install the [replay task](tekton/hooklarder-replay.yaml) in the namespace
+where your pipeline runs. Create a Kubernetes Secret named `hooklarder-api` with an operator token
+at key `token`. Reference the task from your pipeline or TaskRun, providing the HookLarder image,
+internal API origin and saved set ID. For example, after building and loading the image into kind:
+
+```yaml
+apiVersion: tekton.dev/v1
+kind: TaskRun
+metadata:
+  generateName: hooklarder-replay-
+spec:
+  timeout: 35m
+  taskRef:
+    name: hooklarder-replay
+  params:
+    - name: image
+      value: hooklarder:local
+    - name: api-url
+      value: http://hooklarder-api:3002
+    - name: saved-set-id
+      value: YOUR_PREVIEW_ID
+```
+
+Use `kubectl create` to start the TaskRun. The TaskRun UID is the idempotency key, so retries of the
+step reuse the run. Choose a TaskRun timeout longer than the command's `timeout-seconds` parameter
+(default 1800). Run the task under a service account without Kubernetes API permissions.
+
 ### Destination protection
 
 Courier accepts only HTTP and HTTPS destinations. It resolves and checks every returned
