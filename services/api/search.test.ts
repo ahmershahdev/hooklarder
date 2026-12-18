@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createApi } from './app.js';
 import { parseEventFilters } from './search.js';
@@ -22,7 +22,8 @@ describe('event search filter validation', () => {
 it('passes authenticated event filters through the HTTP endpoint', async () => {
   const token = randomBytes(32).toString('base64url');
   const list = vi.fn().mockResolvedValue({ events: [] });
-  const app = await createApi({ replay: vi.fn() }, token, 120, undefined, undefined, { list });
+  const detail = vi.fn().mockResolvedValue(null);
+  const app = await createApi({ replay: vi.fn() }, token, 120, undefined, undefined, { list, detail });
   try {
     await app.listen(0, '127.0.0.1');
     const url = (await app.getUrl()) + '/api/events?source=example&limit=20';
@@ -30,6 +31,13 @@ it('passes authenticated event filters through the HTTP endpoint', async () => {
     const response = await fetch(url, { headers: { authorization: 'Bearer ' + token } });
     expect(await response.json()).toEqual({ events: [] });
     expect(list).toHaveBeenCalledWith({ source: 'example' }, 20);
+    const id = randomUUID();
+    const detailUrl = (await app.getUrl()) + '/api/events/' + id;
+    expect((await fetch(detailUrl)).status).toBe(401);
+    const headers = { authorization: 'Bearer ' + token };
+    expect((await fetch(detailUrl, { headers })).status).toBe(404);
+    expect(detail).toHaveBeenCalledWith(id);
+    expect((await fetch(detailUrl.replace(id, '%24ne'), { headers })).status).toBe(400);
   } finally {
     await app.close();
   }

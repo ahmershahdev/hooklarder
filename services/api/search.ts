@@ -1,10 +1,11 @@
-import { BadRequestException, Controller, Get, Inject, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
 import { decodeCursor, parsePointer, type EventFilters, type EventSearch, type Scalar } from '../../packages/storage/search.js';
 import type { DeliveryStatus } from '../../packages/storage/deliveries.js';
+import { parseEventId } from './security.js';
 import { parseLimit } from './baselines.js';
 
 export const SEARCH = Symbol('EventSearch');
-export type SearchPort = Pick<EventSearch, 'list'>;
+export type SearchPort = Pick<EventSearch, 'list' | 'detail'>;
 
 const keys = new Set(['source', 'type', 'from', 'to', 'status', 'field', 'value', 'cursor', 'limit']);
 const statuses = new Set<DeliveryStatus>(['queued', 'delivering', 'retrying', 'delivered', 'dead']);
@@ -62,6 +63,13 @@ export function parseEventFilters(query: Record<string, unknown>): EventFilters 
 @Controller('api/events')
 export class SearchController {
   constructor(@Inject(SEARCH) private readonly search: SearchPort) {}
+
+  @Get(':id')
+  async detail(@Param('id') id: string) {
+    const event = await this.search.detail(parseEventId(id));
+    if (!event) throw new NotFoundException('Event not found');
+    return event;
+  }
 
   @Get()
   list(@Query() query: Record<string, unknown>) {
