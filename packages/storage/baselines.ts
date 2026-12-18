@@ -45,6 +45,9 @@ export function decodeObservation(record: ObservationRecord): Observation {
   };
 }
 
+export type BaselineSummary = Omit<Baseline, 'shape'>;
+export type ObservationSummary = Omit<Observation, 'shape' | 'before'>;
+
 export type BaselineUpdate =
   | { result: 'updated'; baseline: Baseline }
   | { result: 'not-found' | 'conflict' };
@@ -147,6 +150,26 @@ export class BaselineStore {
 
   async history(id: string, limit = 100): Promise<Observation[]> {
     return (await this.observations.find({ baselineId: id }).sort({ receivedAt: -1 }).limit(limit).toArray()).map(decodeObservation);
+  }
+
+  async summaries(limit: number): Promise<BaselineSummary[]> {
+    return this.baselines.find<BaselineSummary>({}, { projection: { shape: 0 } })
+      .sort({ updatedAt: -1 }).limit(limit).toArray();
+  }
+
+  async getBaseline(id: string): Promise<Baseline | null> {
+    const record = await this.baselines.findOne({ _id: id });
+    return record ? decodeBaseline(record) : null;
+  }
+
+  async historySummaries(id: string, limit: number): Promise<ObservationSummary[]> {
+    return this.observations.find<ObservationSummary>({ baselineId: id }, { projection: { shape: 0, before: 0 } })
+      .sort({ receivedAt: -1 }).limit(limit).toArray();
+  }
+
+  async getObservation(id: string, eventId: string): Promise<Observation | null> {
+    const record = await this.observations.findOne({ _id: eventId, baselineId: id });
+    return record ? decodeObservation(record) : null;
   }
 
   async approve(id: string, eventId: string, version: number): Promise<BaselineUpdate> {
