@@ -16,6 +16,10 @@ export type Variant =
 const empty: Shape = { variants: [] };
 const maxDepth = 128;
 
+export function compareNames(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 export function inferShape(value: unknown): Shape {
   return infer(value, 0);
 }
@@ -39,7 +43,7 @@ function infer(value: unknown, depth: number): Shape {
         throw new TypeError('Payload must contain JSON values');
       }
       const object = value as Record<string, unknown>;
-      const fields = Object.keys(object).sort().map((name) => ({
+      const fields = Object.keys(object).sort(compareNames).map((name) => ({
         name,
         optional: false,
         shape: infer(object[name], depth + 1),
@@ -58,7 +62,7 @@ export function mergeShapes(left: Shape, right: Shape): Shape {
     variants.set(variant.kind, previous ? mergeVariant(previous, variant) : variant);
   }
   return {
-    variants: [...variants.keys()].sort().map((kind) => variants.get(kind)!),
+    variants: [...variants.keys()].sort(compareNames).map((kind) => variants.get(kind)!),
   };
 }
 
@@ -69,7 +73,7 @@ function mergeVariant(left: Variant, right: Variant): Variant {
   if (left.kind === 'object' && right.kind === 'object') {
     const before = new Map(left.fields.map((field) => [field.name, field]));
     const after = new Map(right.fields.map((field) => [field.name, field]));
-    const names = [...new Set([...before.keys(), ...after.keys()])].sort();
+    const names = [...new Set([...before.keys(), ...after.keys()])].sort(compareNames);
     const fields = names.map((name): Field => {
       const a = before.get(name);
       const b = after.get(name);
