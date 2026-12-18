@@ -1,0 +1,71 @@
+name: Attach verified release archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag
+        required: true
+        type: string
+      run-id:
+        description: Successful tagged Images workflow run ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-assets-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run-id }}
+    steps:
+      - name: Verify release and workflow run
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          commit=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" |
+            jq -e --arg tag "$TAG" --arg commit "$commit" '
+              .path == ".github/workflows/images.yml" and .event == "push" and
+              .head_branch == $tag and .head_sha == $commit and .conclusion == "success"' >/dev/null
+          gh release view "$TAG" --repo "$GH_REPO" --json isDraft | jq -e .isDraft >/dev/null
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - name: Verify and attach archive assets
+        run: |
+          version="${TAG#v}"
+          archive="hooklarder-$version.oci.tar"
+          checksums="hooklarder-$version.checksums.sha256"
+          directory="$RUNNER_TEMP/release-assets"
+          gh run download "$RUN_ID" --repo "$GH_REPO" --name "hooklarder-$version-archive" --dir "$directory"
+          cd "$directory"
+          sha256sum "$archive" "$archive.sigstore.json" | cmp - "$checksums"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/$GH_REPO/.github/workflows/images.yml@refs/tags/$TAG" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          for asset in "$archive" "$archive.sigstore.json" "$checksums"; do
+            digest="sha256:$(sha256sum "$asset" | awk '{print $1}')"
+            existing=$(gh release view "$TAG" --repo "$GH_REPO" --json assets |
+              jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest')
+            if [[ -n "$existing" ]]; then
+              [[ "$existing" == "$digest" ]]
+            else
+              gh release upload "$TAG" "$asset" --repo "$GH_REPO"
+            fi
+            echo "Attached $asset ($digest)"
+          done
