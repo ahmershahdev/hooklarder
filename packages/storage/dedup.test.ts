@@ -68,6 +68,18 @@ describe.skipIf(!uri)('MongoDB duplicate detection', () => {
     expect(await encrypted.events.countDocuments()).toBe(1);
   });
 
+  it('migrates historical plaintext bytes without changing the event identity', async () => {
+    const original = event('{"secret":"historic"}', 'historic');
+    await store.insert(original);
+    const key = randomBytes(32);
+    const encrypted = new MongoEventStore(client, db.databaseName, key);
+    await encrypted.initializeDedup(new Map([['github', source]]));
+    const migrated = await encrypted.events.findOne({ _id: original._id });
+    expect(migrated?.encryption).toBeDefined();
+    expect(readEventBody(migrated!, key)).toEqual(Buffer.from(original.body.value()));
+    expect(await encrypted.insert(original, dedupKey(original, source))).toEqual({ id: original._id, duplicate: true });
+  });
+
   it('discovers identifiers for events stored before duplicate detection was added', async () => {
     const original = event('{}', 'historic');
     await store.insert(original);

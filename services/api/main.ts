@@ -7,6 +7,7 @@ import { runBulkReplay } from './bulk-scan.js';
 import { EventSearch } from '../../packages/storage/search.js';
 import { AlertStore } from '../../packages/storage/alerts.js';
 import { BaselineStore } from '../../packages/storage/baselines.js';
+import { RetentionStore } from '../../packages/storage/retention.js';
 import { runSchemaScan } from './schema-scan.js';
 import { DeliveryStore } from '../../packages/storage/deliveries.js';
 import { createApi } from './app.js';
@@ -30,7 +31,7 @@ try {
   await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
 
   const shutdown = new AbortController();
-  const scanner = runSchemaScan(baselines, alerts, shutdown.signal);
+  const scanner = runSchemaScan(baselines, alerts, shutdown.signal, new RetentionStore(database));
   const scheduler = runBulkReplay(bulk, shutdown.signal);
   const stop = async () => {
     shutdown.abort();

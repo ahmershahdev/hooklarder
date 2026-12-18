@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
+import { PolicyStore } from './policies.js';
+import { payloadExpired } from './retention.js';
 import type { StoredEvent } from './events.js';
 
 export type DeliveryStatus = 'queued' | 'delivering' | 'retrying' | 'delivered' | 'dead';
@@ -33,7 +35,7 @@ export class DeliveryStore {
   readonly deliveries: Collection<Delivery>;
   readonly events: Collection<StoredEvent>;
 
-  constructor(database: Db) {
+  constructor(private readonly database: Db) {
     this.events = database.collection<StoredEvent>('events');
     this.deliveries = database.collection<Delivery>('deliveries', {
       writeConcern: { w: 'majority', journal: true, wtimeoutMS: 5000 },
@@ -48,6 +50,7 @@ export class DeliveryStore {
 
   async enqueueOriginals(limit = 100): Promise<void> {
     const events = await this.events.aggregate<Pick<StoredEvent, '_id' | 'receivedAt'>>([
+      { $match: { expiredAt: { $exists: false } } },
       { $sort: { receivedAt: 1, _id: 1 } },
       { $project: { _id: 1, receivedAt: 1 } },
       { $lookup: { from: 'deliveries', localField: '_id', foreignField: '_id', as: 'original' } },
@@ -69,7 +72,9 @@ export class DeliveryStore {
   }
 
   async replay(eventId: string, key?: string): Promise<string | null> {
-    if (!await this.events.findOne({ _id: eventId }, { projection: { _id: 1 } })) return null;
+    const event = await this.events.findOne({ _id: eventId, expiredAt: { $exists: false } },
+      { projection: { source: 1, receivedAt: 1 } });
+    if (!event || payloadExpired(event, await new PolicyStore(this.database).get(event.source))) return null;
     const id = key ? 'replay-' + createHash('sha256').update(eventId).update(':').update(key).digest('hex') : randomUUID();
     await this.deliveries.updateOne({ _id: id }, {
       $setOnInsert: {
@@ -128,7 +133,8 @@ export class DeliveryStore {
   }
 
   async getEvent(id: string): Promise<StoredEvent | null> {
-    return this.events.findOne({ _id: id });
+    const event = await this.events.findOne({ _id: id, expiredAt: { $exists: false } });
+    return event && !payloadExpired(event, await new PolicyStore(this.database).get(event.source)) ? event : null;
   }
 
   async deadLetters(limit = 100): Promise<Delivery[]> {

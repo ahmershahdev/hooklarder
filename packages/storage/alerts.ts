@@ -3,6 +3,7 @@ import type { Collection, Db } from 'mongodb';
 import { compareShapes, type Change, type Path } from '../../packages/schema/compare.js';
 import { decodeObservation, type Observation, type ObservationRecord } from './baselines.js';
 import { parseEventBody, type StoredEvent } from './events.js';
+import { payloadExpired } from './retention.js';
 import { PolicyStore, redactsPath, type SourcePolicy } from './policies.js';
 import { encryptBytes, decryptBytes, type EncryptedBytes } from './encryption.js';
 
@@ -33,7 +34,7 @@ interface Inspection {
   fingerprint?: string;
 }
 
-type InspectionRecord = Inspection & { encryptedChanges?: EncryptedBytes };
+type InspectionRecord = Inspection & { encryptedChanges?: EncryptedBytes; samplesExpired?: boolean };
 
 export interface Alert {
   _id: string;
@@ -78,6 +79,10 @@ function addSamples(change: Change, before: unknown, after: unknown): AlertChang
   };
 }
 
+function clearSamples(changes: AlertChange[]): AlertChange[] {
+  return changes.map((change) => ({ ...change, beforeSample: { available: false }, afterSample: { available: false } }));
+}
+
 function maskSamples(changes: AlertChange[], policy: SourcePolicy | undefined): AlertChange[] {
   return changes.map((change) => redactsPath(policy, change.path)
     ? { ...change, beforeSample: { available: false }, afterSample: { available: false } }
@@ -109,6 +114,15 @@ export class AlertStore {
   async initialize(): Promise<void> {
     await this.inspections.createIndex({ fingerprint: 1, receivedAt: 1 });
     await this.observations.createIndex({ status: 1, receivedAt: 1 });
+    if (this.key) {
+      const plaintext = { encryptedChanges: { $exists: false }, 'changes.0': { $exists: true }, samplesExpired: { $ne: true } };
+      for await (const record of this.inspections.find(plaintext)) {
+        await this.inspections.updateOne({ _id: record._id, ...plaintext }, { $set: {
+          encryptedChanges: encryptBytes(Buffer.from(JSON.stringify(record.changes)), this.key, Buffer.from(record._id)),
+          changes: [],
+        } });
+      }
+    }
   }
 
   async scan(limit = 20): Promise<void> {
@@ -163,6 +177,30 @@ export class AlertStore {
     await this.inspections.updateOne({ _id: observation._id }, { $setOnInsert: document }, { upsert: true });
   }
 
+  private getChanges(record: InspectionRecord): AlertChange[] {
+    return record.encryptedChanges
+      ? JSON.parse(decryptBytes(record.encryptedChanges, this.key, Buffer.from(record._id)).toString('utf8')) as AlertChange[]
+      : record.changes;
+  }
+
+  async expireSamples(limit = 100): Promise<void> {
+    const records = await this.inspections.aggregate<InspectionRecord>([
+      { $match: { fingerprint: { $exists: true }, samplesExpired: { $ne: true } } },
+      { $lookup: { from: 'events', localField: '_id', foreignField: '_id', as: 'expired',
+        pipeline: [{ $match: { expiredAt: { $exists: true } } }, { $project: { _id: 1 } }] } },
+      { $lookup: { from: 'events', localField: 'baselineEventId', foreignField: '_id', as: 'expiredBaseline',
+        pipeline: [{ $match: { expiredAt: { $exists: true } } }, { $project: { _id: 1 } }] } },
+      { $match: { $or: [{ 'expired.0': { $exists: true } }, { 'expiredBaseline.0': { $exists: true } }] } },
+      { $limit: limit },
+    ]).toArray();
+    for (const record of records) {
+      await this.inspections.updateOne({ _id: record._id, samplesExpired: { $ne: true } }, {
+        $set: { changes: clearSamples(this.getChanges(record)), samplesExpired: true },
+        $unset: { encryptedChanges: '' },
+      });
+    }
+  }
+
   async list(limit = 100): Promise<Alert[]> {
     const records = await this.inspections.aggregate<Omit<Alert, 'first'> & { first: InspectionRecord }>([
       { $match: { fingerprint: { $exists: true } } },
@@ -172,12 +210,18 @@ export class AlertStore {
       { $limit: limit },
     ]).toArray();
     const policies = await new PolicyStore(this.database).list();
+    const ids = records.flatMap(({ first }) => [first._id, ...(first.baselineEventId ? [first.baselineEventId] : [])]);
+    const expired = new Set((await this.events.find({ _id: { $in: ids } },
+      { projection: { _id: 1, source: 1, receivedAt: 1, expiredAt: 1 } }).toArray())
+      .filter((event) => payloadExpired(event, policies.get(event.source))).map(({ _id }) => _id));
     return records.map((record) => {
-      const { encryptedChanges, ...first } = record.first;
-      const changes = encryptedChanges
-        ? JSON.parse(decryptBytes(encryptedChanges, this.key, Buffer.from(first._id)).toString('utf8')) as AlertChange[]
-        : first.changes;
-      return { ...record, first: { ...first, changes: maskSamples(changes, policies.get(first.source)) } };
+      const first = { ...record.first };
+      delete first.encryptedChanges;
+      delete first.samplesExpired;
+      const isExpired = record.first.samplesExpired || expired.has(first._id) || expired.has(first.baselineEventId ?? '');
+      const changes = this.getChanges(record.first);
+      return { ...record, first: { ...first,
+        changes: isExpired ? clearSamples(changes) : maskSamples(changes, policies.get(first.source)) } };
     });
   }
 }

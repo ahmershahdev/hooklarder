@@ -25,6 +25,12 @@ describe('loadSources', () => {
     expect(() => loadSources(JSON.stringify({ example: { ...example, redactFields: ['invalid'] } }))).toThrow();
   });
 
+  it('validates source retention periods', () => {
+    const example = { provider: 'github', secret: 'fixture', retentionDays: 30 };
+    expect(loadSources(JSON.stringify({ example })).get('example')?.retentionDays).toBe(30);
+    expect(() => loadSources(JSON.stringify({ example: { ...example, retentionDays: -1 } }))).toThrow();
+  });
+
   it('validates new provider configurations and retiring secrets', () => {
     const encoded = 'whsec_' + Buffer.alloc(32, 8).toString('base64');
     const sources = loadSources(JSON.stringify({

@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { RetentionStore } from './retention.js';
 import { PolicyStore } from './policies.js';
 import { AlertStore } from './alerts.js';
 import { BaselineStore } from './baselines.js';
@@ -86,6 +87,25 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
     expect(await alerts.list()).toMatchObject([{ first: {
       changes: [{ beforeSample: { available: false }, afterSample: { available: false } }],
     } }]);
+  });
+
+  it('removes encrypted samples when referenced payloads expire', async () => {
+    const encrypted = new AlertStore(db, randomBytes(32));
+    await observe({ id: 1 }, 1);
+    const changed = await observe({ id: 'secret' }, 86_400_001);
+    await encrypted.scan();
+    await new PolicyStore(db).sync(new Map([['fixture', {
+      provider: 'generic', secret: 'fixture', retentionDays: 1,
+    }]]));
+    await new RetentionStore(db).prune(new Date(86_400_002));
+    expect(await encrypted.list()).toMatchObject([{ first: {
+      changes: [{ beforeSample: { available: false }, afterSample: { available: false } }],
+    } }]);
+    await encrypted.expireSamples();
+    const record = await db.collection<{ _id: string; encryptedChanges?: unknown; samplesExpired?: boolean }>('schemaInspections')
+      .findOne({ _id: changed._id });
+    expect(record?.encryptedChanges).toBeUndefined();
+    expect(record?.samplesExpired).toBe(true);
   });
 
   it('picks a newly observed type within heterogeneous array elements', async () => {

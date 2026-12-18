@@ -2,7 +2,7 @@ import type { Db } from 'mongodb';
 import type { SourceConfig } from '../config/sources.js';
 import { parsePointer } from '../config/pointer.js';
 
-export interface SourcePolicy { _id: string; redactFields: string[][] }
+export interface SourcePolicy { _id: string; redactFields: string[][]; retentionDays?: number }
 
 export class PolicyStore {
   constructor(private readonly database: Db) {}
@@ -12,8 +12,13 @@ export class PolicyStore {
     for (const [id, source] of sources) {
       await collection.replaceOne({ _id: id }, {
         redactFields: (source.redactFields ?? []).map(parsePointer),
+        ...(source.retentionDays === undefined ? {} : { retentionDays: source.retentionDays }),
       }, { upsert: true, writeConcern: { w: 'majority', journal: true } });
     }
+  }
+
+  async get(id: string): Promise<SourcePolicy | undefined> {
+    return await this.database.collection<SourcePolicy>('sourcePolicies').findOne({ _id: id }) ?? undefined;
   }
 
   async list(): Promise<Map<string, SourcePolicy>> {
