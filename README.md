@@ -142,6 +142,13 @@ Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicate
 and `duplicate: true` after recording the dropped request. The original event remains immutable.
 `GET /api/duplicates` lists dropped deliveries and their reason.
 
+### Web console (development)
+
+Set `API_INTERNAL_URL` to the running API origin, then run `npm run dev:web`. Open the local URL Vite prints.
+Connect using your configured API token. The console displays stored events, source/type/status and advanced
+filters, redacted payloads and delivery attempts, and lets you queue a single replay. The token is held in
+memory for the current page session. Production web serving is a separate milestone task.
+
 ### Event details
 
 `GET /api/events/<event-id>` returns event metadata, redacted JSON payload (when available),

@@ -14,12 +14,14 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && vite build --config services/web/vite.config.ts",
     "start:intake": "node dist/services/intake/main.js",
     "start:courier": "node dist/services/courier/main.js",
     "dead-letters": "node dist/services/courier/dead-letters.js",
     "start:api": "node dist/services/api/main.js",
-    "test:compose": "node scripts/compose-e2e.mjs"
+    "test:compose": "node scripts/compose-e2e.mjs",
+    "dev:web": "vite --config services/web/vite.config.ts",
+    "preview:web": "vite preview --config services/web/vite.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
