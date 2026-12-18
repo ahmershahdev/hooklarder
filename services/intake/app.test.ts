@@ -11,6 +11,7 @@ async function start(insert: (event: StoredEvent) => Promise<void>) {
   app = await createIntake({ insert }, loadSources(JSON.stringify({
     github: { provider: 'github', secret: 'fixture' },
     generic: { provider: 'generic', secret: 'fixture' },
+    stripe: { provider: 'stripe', secret: 'replacement', previousSecrets: ['fixture'] },
   })));
   await app.listen(0, '127.0.0.1');
   return (await app.getUrl()) + '/hooks/github';
@@ -100,5 +101,17 @@ describe('intake', () => {
     const url = (await start(insert)).replace('github', 'generic');
     expect((await signedRequest(url, '{}')).status).toBe(201);
     expect(insert).toHaveBeenCalledOnce();
+  });
+  it('verifies a rotating Stripe signature before storing its exact bytes', async () => {
+    const insert = vi.fn<(event: StoredEvent) => Promise<void>>().mockResolvedValue(undefined);
+    const url = (await start(insert)).replace('github', 'stripe');
+    const body = Buffer.from('{ "type": "payment_intent.succeeded" }\n');
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHmac('sha256', 'fixture').update(timestamp + '.').update(body).digest('hex');
+    const response = await fetch(url, { method: 'POST', body, headers: {
+      'content-type': 'application/json', 'stripe-signature': 't=' + timestamp + ',v1=' + signature,
+    } });
+    expect(response.status).toBe(201);
+    expect(Buffer.from(insert.mock.calls[0]?.[0].body.value() ?? [])).toEqual(body);
   });
 });
