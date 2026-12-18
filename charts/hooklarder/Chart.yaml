@@ -2,25 +2,45 @@ apiVersion: v2
 name: hooklarder
 description: Durable webhook archive, format-change detection and controlled replay
 type: application
-version: 1.0.0
-appVersion: "1.0.0"
-home: https://hooklarder.ahmershah.dev
+version: 1.0.1
+appVersion: "1.0.1"
+home: https://ahmershahdev.github.io/hooklarder/
 sources:
   - https://github.com/ahmershahdev/hooklarder
 icon: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/services/web/public/favicon.svg
 keywords: [webhooks, events, replay, jetstream]
+maintainers:
+  - name: ahmershahdev
+    email: support@ahmershah.dev
+    url: https://github.com/ahmershahdev
 annotations:
   artifacthub.io/category: integration-delivery
   artifacthub.io/license: Apache-2.0
+  artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/changes: |
+    - kind: security
+      description: Bound webhook request rates and concurrent durable writes before body parsing.
     - kind: added
-      description: First stable HookLarder release with webhook archiving, format detection and replay.
+      description: Free public documentation, branded error pages, precompressed web assets and interface screenshots.
   artifacthub.io/images: |
     - name: hooklarder
-      image: ghcr.io/ahmershahdev/hooklarder:1.0.0
+      image: ghcr.io/ahmershahdev/hooklarder:1.0.1
       platforms: [linux/amd64, linux/arm64]
   artifacthub.io/links: |
+    - name: website
+      url: https://ahmershahdev.github.io/hooklarder/
     - name: documentation
       url: https://github.com/ahmershahdev/hooklarder/tree/main/charts/hooklarder
+    - name: changelog
+      url: https://github.com/ahmershahdev/hooklarder/blob/main/CHANGELOG.md
     - name: support
       url: https://github.com/ahmershahdev/hooklarder/issues
+  artifacthub.io/screenshots: |
+    - title: Webhook archive and delivery history
+      url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/events.webp
+    - title: Format change detection
+      url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/formats.webp
+    - title: Product overview
+      url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/landing.webp
+    - title: Installation guide
+      url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/installation.webp

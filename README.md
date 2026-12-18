@@ -457,6 +457,7 @@ The Git-versioned Tekton tasks repository URL is `https://github.com/ahmershahde
 Artifact Hub account registration is pending.
 Both catalogs passed Artifact Hub CLI 1.26.0 metadata lint. Anonymous Helm repository access, chart download,
 checksum verification and rendering succeeded using the public repository index.
+See the [catalog registration and signature verification guide](docs/artifact-hub.md).
 
 ## Out of scope
 

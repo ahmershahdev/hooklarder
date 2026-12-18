@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 
-const origin = 'https://hooklarder.ahmershah.dev';
+const origin = 'https://ahmershahdev.github.io/hooklarder';
 const read = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
 
 it('publishes canonical public pages and keeps private event routes outside the index', async () => {

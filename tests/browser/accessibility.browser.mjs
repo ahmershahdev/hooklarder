@@ -83,3 +83,19 @@ test('viewer sees data and no operator actions', async ({ page, workspace }) => 
   await expect(page.getByRole('button', { name: 'Reset baseline' })).toHaveCount(0);
   await scan(page);
 });
+
+test('webhook content is displayed as text rather than interpreted markup', async ({ page, workspace }) => {
+  await connect(page, workspace.origin, workspace.operator);
+  const markup = '<img src="invalid" onerror="globalThis.payloadExecuted=true">';
+  await page.route('**/api/events/*', async (route) => {
+    const response = await route.fetch();
+    const detail = await response.json();
+    detail.payload = { kind: 'json', value: { content: markup } };
+    await route.fulfill({ response, json: detail });
+  });
+  await page.getByRole('button', { name: /payment.succeeded/ }).click();
+  const details = page.getByRole('region', { name: 'Event details' });
+  await expect(details.locator('pre')).toContainText('onerror=');
+  await expect(details.locator('img')).toHaveCount(0);
+  expect(await page.evaluate(() => globalThis.payloadExecuted)).toBeUndefined();
+});

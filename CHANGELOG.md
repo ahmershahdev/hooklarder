@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Publish the public product and installation pages free on GitHub Pages with a custom 404 page and published SEO URLs.
+- Bound intake request rates and concurrent durable writes, and reject compressed request bodies before storage.
+- Precompress immutable web scripts and styles using Brotli and gzip.
+- Add WebP interface screenshots, architecture diagrams, a logical data model and repository wiki.
+- Add Helm intake-limit settings with schema validation and screenshots and changelog links for both catalogs.
+
 ## 1.0.0
 
 The [first stable release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0) includes:

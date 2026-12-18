@@ -11,6 +11,10 @@ replicas:
   api: 1
   web: 1
 
+intake:
+  requestsPerMinute: 6000
+  concurrent: 128
+
 autoscaling:
   enabled: false
   monitoringEndpoint: ""

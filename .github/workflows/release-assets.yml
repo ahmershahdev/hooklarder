@@ -11,6 +11,10 @@ on:
         description: Successful tagged Images workflow run ID
         required: true
         type: string
+      catalogs:
+        description: Attach signed Helm and Tekton artifacts from the tagged build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -68,4 +72,30 @@ jobs:
               gh release upload "$TAG" "$asset" --repo "$GH_REPO"
             fi
             echo "Attached $asset ($digest)"
+          done
+      - name: Verify and attach signed catalogs
+        if: inputs.catalogs
+        run: |
+          version="${TAG#v}"
+          chart="hooklarder-$version.tgz"
+          task="hooklarder-replay-$version.yaml"
+          checksums="hooklarder-$version.catalog-checksums.sha256"
+          directory="$RUNNER_TEMP/catalogs"
+          gh run download "$RUN_ID" --repo "$GH_REPO" --name "hooklarder-$version-catalogs" --dir "$directory"
+          cd "$directory"
+          sha256sum "$chart" "$chart.sigstore.json" "$task" "$task.sigstore.json" | cmp - "$checksums"
+          for asset in "$chart" "$task"; do
+            cosign verify-blob --bundle "$asset.sigstore.json" \
+              --certificate-identity "https://github.com/$GH_REPO/.github/workflows/images.yml@refs/tags/$TAG" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$asset"
+          done
+          for asset in "$chart" "$chart.sigstore.json" "$task" "$task.sigstore.json" "$checksums"; do
+            digest="sha256:$(sha256sum "$asset" | awk '{print $1}')"
+            existing=$(gh release view "$TAG" --repo "$GH_REPO" --json assets |
+              jq -r --arg name "$asset" '.assets[] | select(.name == $name) | .digest')
+            if [[ -n "$existing" ]]; then
+              [[ "$existing" == "$digest" ]]
+            else
+              gh release upload "$TAG" "$asset" --repo "$GH_REPO"
+            fi
           done
