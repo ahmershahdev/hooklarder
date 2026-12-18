@@ -15,10 +15,19 @@ it('uses same-origin requests without caching credentials or responses', async (
 it('keeps the supplied idempotency key when retrying a replay', async () => {
   const fetcher = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 202 })));
   vi.stubGlobal('fetch', fetcher);
-  await api('events/id/replay', 'fixture', undefined, 'same-key');
-  await api('events/id/replay', 'fixture', undefined, 'same-key');
+  await api('events/id/replay', 'fixture', undefined, { idempotencyKey: 'same-key' });
+  await api('events/id/replay', 'fixture', undefined, { idempotencyKey: 'same-key' });
   expect(fetcher).toHaveBeenCalledTimes(2);
   for (const call of fetcher.mock.calls) {
     expect(call[1]).toMatchObject({ method: 'POST', headers: { 'Idempotency-Key': 'same-key' } });
   }
+});
+
+it('sends the expected baseline version on approval', async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response('{}'));
+  vi.stubGlobal('fetch', fetcher);
+  await api('baselines/id/reset', 'fixture', undefined, { version: 3 });
+  expect(fetcher).toHaveBeenCalledWith('/api/baselines/id/reset', expect.objectContaining({
+    method: 'POST', headers: { Authorization: 'Bearer fixture', 'If-Match': '"3"' },
+  }));
 });
