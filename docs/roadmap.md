@@ -57,4 +57,4 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 - [x] kind demo with a provider that changes its format
 - [ ] Artifact Hub listings and the v1.0.0 release
   - [x] Publish v1.0.0 and verify the public image, archive, Helm repository and Tekton catalog
-  - [ ] Register the validated Helm and Tekton catalogs in Artifact Hub
+  - [x] Register the validated Helm and Tekton catalogs in Artifact Hub
