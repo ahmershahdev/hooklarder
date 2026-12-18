@@ -67,14 +67,13 @@ async function status(id) {
 try {
   compose('build', 'intake');
   compose('up', '--no-build', '-d', '--wait');
-  const intake = address('intake', '3001');
-  const api = address('api', '3002');
   const handler = address('handler', '3000');
-  const hookUrl = intake + '/hooks/test';
   const headers = { authorization: 'Bearer ' + token };
   const received = async () => (await fetch(handler + '/received')).json();
 
   for (const service of ['courier', 'intake', 'api', 'nats', 'mongo']) {
+    const hookUrl = address('intake', '3001') + '/hooks/test';
+    let api = address('api', '3002');
     await waitFor(async () => (await fetch(hookUrl)).status === 404, 'intake readiness');
     await waitFor(async () => (await fetch(api + '/api/events/invalid/replay')).status === 401, 'API readiness');
     assert.equal((await fetch(handler + '/hold', { method: 'POST' })).status, 204);
@@ -89,6 +88,7 @@ try {
     compose('kill', service);
     await fetch(handler + '/release', { method: 'POST' });
     compose('start', service);
+    api = address('api', '3002');
     await waitFor(async () => (await status(eventId)).endsWith('delivered'), 'original delivery recovery');
 
     const replay = await waitFor(async () => {
