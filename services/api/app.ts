@@ -65,8 +65,8 @@ class DuplicateController {
 }
 
 export async function createApi(store: ReplayStore, token: string, requestsPerMinute = 120,
-  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>, search?: SearchPort, bulk?: BulkPort, duplicates?: Pick<MongoEventStore, 'listDuplicates'>): Promise<INestApplication> {
-  const security = apiSecurity(token, requestsPerMinute);
+  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>, search?: SearchPort, bulk?: BulkPort, duplicates?: Pick<MongoEventStore, 'listDuplicates'>, viewerToken?: string): Promise<INestApplication> {
+  const security = apiSecurity(token, requestsPerMinute, viewerToken);
 
   @Module({
     controllers: [ReplayController, ...(baselines ? [BaselineController] : []), ...(alerts ? [AlertController] : []),

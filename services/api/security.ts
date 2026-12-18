@@ -4,11 +4,15 @@ import type { Request, RequestHandler } from 'express';
 
 const windowMs = 60_000;
 
-export function apiSecurity(token: string, requestsPerMinute = 120): RequestHandler {
+export function apiSecurity(token: string, requestsPerMinute = 120, viewerToken?: string): RequestHandler {
   if (!/^[a-zA-Z0-9_-]{32,256}$/.test(token)) {
     throw new Error('HOOKLARDER_API_TOKEN must contain 32 to 256 URL-safe characters');
   }
+  if (viewerToken !== undefined && (!/^[a-zA-Z0-9_-]{32,256}$/.test(viewerToken) || viewerToken === token)) {
+    throw new Error('HOOKLARDER_VIEWER_TOKEN must be a distinct URL-safe API token');
+  }
   const digest = createHash('sha256').update(token).digest();
+  const viewerDigest = viewerToken ? createHash('sha256').update(viewerToken).digest() : undefined;
   const counts = new Map<string, number>();
   let resetAt = Date.now() + windowMs;
 
@@ -37,9 +41,16 @@ export function apiSecurity(token: string, requestsPerMinute = 120): RequestHand
 
     const authorization = request.get('authorization');
     const match = authorization?.match(/^Bearer ([a-zA-Z0-9_-]{32,256})$/i);
-    if (!match?.[1] || !timingSafeEqual(digest, createHash('sha256').update(match[1]).digest())) {
+    const supplied = match?.[1] ? createHash('sha256').update(match[1]).digest() : undefined;
+    const operator = supplied && timingSafeEqual(digest, supplied);
+    const viewer = supplied && viewerDigest && timingSafeEqual(viewerDigest, supplied);
+    if (!operator && !viewer) {
       response.set('WWW-Authenticate', 'Bearer');
       response.status(401).json({ message: 'Authentication required' });
+      return;
+    }
+    if (!operator && request.method !== 'GET' && request.method !== 'HEAD') {
+      response.status(403).json({ message: 'Operator role required' });
       return;
     }
     next();
