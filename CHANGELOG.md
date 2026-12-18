@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0
+
+The [first stable release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0) includes:
+
+- Signature-verified webhook intake with durable storage, deduplication and encryption.
+- NATS JetStream delivery with bounded retries, dead-letter history and stable event IDs.
+- Payload shape inference, baseline approval and breaking format alerts.
+- Filtered search, individual and bulk replay, source-based retention and redaction.
+- Responsive console with token and OIDC authentication, viewer and operator roles.
+- Docker Compose, Helm chart, Tekton task, multi-architecture signed images and offline archive.
+- Measured load and recovery results, backup and restoration guides and automated browser checks.
+
+See the [release notes and verification bundles](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0).
