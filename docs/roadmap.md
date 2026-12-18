@@ -50,7 +50,7 @@ Target: 2027-12-05. Daily use by developers and by pipelines.
 
 Target: 2027-12-19. Someone else can install it from Artifact Hub.
 
-- [ ] Helm chart with a values schema and autoscaling on queue depth
+- [x] Helm chart with a values schema and autoscaling on queue depth
 - [ ] Signed multi-arch images with an SBOM
 - [ ] Load test with published throughput, latency and recovery numbers
 - [ ] Backup, restore and upgrade guide
