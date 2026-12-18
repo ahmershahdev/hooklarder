@@ -52,7 +52,7 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 
 - [x] Helm chart with a values schema and autoscaling on queue depth
 - [x] Signed multi-arch images with an SBOM
-- [ ] Load test with published throughput, latency and recovery numbers
+- [x] Load test with published throughput, latency and recovery numbers
 - [ ] Backup, restore and upgrade guide
 - [ ] kind demo with a provider that changes its format
 - [ ] Artifact Hub listings and the v1.0.0 release
