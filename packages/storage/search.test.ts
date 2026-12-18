@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PolicyStore } from './policies.js';
 import { DeliveryStore } from './deliveries.js';
 import type { StoredEvent } from './events.js';
 import { decodeCursor, EventSearch, parsePointer } from './search.js';
@@ -54,6 +55,14 @@ describe.skipIf(!uri)('MongoDB event search', () => {
     expect(result.events).toMatchObject([{ id: first, status: 'delivered', attempts: 1 }]);
     expect((await search.list({ field: ['payment', 'amount'], value: '42' })).events).toEqual([]);
     expect((await search.list({ status: 'queued' })).events).toHaveLength(2);
+  });
+
+  it('prevents filtering by a currently redacted value', async () => {
+    const policies = new PolicyStore(db);
+    await policies.sync(new Map([['payments', { provider: 'generic', secret: 'fixture', redactFields: ['/payment'] }]]));
+    expect((await search.list({ field: ['payment', 'amount'], value: 42 })).events).toEqual([]);
+    await policies.sync(new Map([['payments', { provider: 'generic', secret: 'fixture' }]]));
+    expect((await search.list({ field: ['payment', 'amount'], value: 42 })).events).toHaveLength(1);
   });
 
   it('paginates deterministically without repeating events', async () => {

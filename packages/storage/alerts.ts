@@ -3,6 +3,7 @@ import type { Collection, Db } from 'mongodb';
 import { compareShapes, type Change, type Path } from '../../packages/schema/compare.js';
 import { decodeObservation, type Observation, type ObservationRecord } from './baselines.js';
 import { parseEventBody, type StoredEvent } from './events.js';
+import { PolicyStore, redactsPath, type SourcePolicy } from './policies.js';
 import { encryptBytes, decryptBytes, type EncryptedBytes } from './encryption.js';
 
 export type Sample = { available: false } | { available: true; present: false } |
@@ -77,6 +78,12 @@ function addSamples(change: Change, before: unknown, after: unknown): AlertChang
   };
 }
 
+function maskSamples(changes: AlertChange[], policy: SourcePolicy | undefined): AlertChange[] {
+  return changes.map((change) => redactsPath(policy, change.path)
+    ? { ...change, beforeSample: { available: false }, afterSample: { available: false } }
+    : change);
+}
+
 function readSample(event: StoredEvent | null, key?: Buffer): unknown {
   if (!event) return undefined;
   try {
@@ -91,7 +98,7 @@ export class AlertStore {
   private readonly observations: Collection<ObservationRecord>;
   private readonly events: Collection<StoredEvent>;
 
-  constructor(database: Db, private readonly key?: Buffer) {
+  constructor(private readonly database: Db, private readonly key?: Buffer) {
     this.inspections = database.collection<InspectionRecord>('schemaInspections', {
       writeConcern: { w: 'majority', journal: true, wtimeoutMS: 5000 },
     });
@@ -144,6 +151,10 @@ export class AlertStore {
       inspection.fingerprint = hash.digest('hex');
       inspection.changes = changes.slice(0, 200).map((change) => addSamples(change, priorPayload, currentPayload));
     }
+    if (inspection.changes.length) {
+      const policies = await new PolicyStore(this.database).list();
+      inspection.changes = maskSamples(inspection.changes, policies.get(observation.source));
+    }
     const document: Omit<InspectionRecord, '_id'> = this.key && inspection.changes.length
       ? { ...inspection, changes: [], encryptedChanges: encryptBytes(
         Buffer.from(JSON.stringify(inspection.changes)), this.key, Buffer.from(observation._id),
@@ -160,12 +171,13 @@ export class AlertStore {
       { $sort: { lastSeen: -1, _id: 1 } },
       { $limit: limit },
     ]).toArray();
+    const policies = await new PolicyStore(this.database).list();
     return records.map((record) => {
       const { encryptedChanges, ...first } = record.first;
       const changes = encryptedChanges
         ? JSON.parse(decryptBytes(encryptedChanges, this.key, Buffer.from(first._id)).toString('utf8')) as AlertChange[]
         : first.changes;
-      return { ...record, first: { ...first, changes } };
+      return { ...record, first: { ...first, changes: maskSamples(changes, policies.get(first.source)) } };
     });
   }
 }

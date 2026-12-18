@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Binary, MongoClient, MongoServerError, type Collection } from 'mongodb';
 import type { SourceConfig } from '../config/sources.js';
 import { dedupKey, type DedupKey, type Duplicate } from './dedup.js';
+import { PolicyStore } from './policies.js';
 import { encryptEvent, readEventBody, type EncryptionMetadata } from './encryption.js';
 
 export interface StoredEvent {
@@ -38,6 +39,7 @@ export class MongoEventStore implements EventStore {
   }
 
   async initializeDedup(sources: ReadonlyMap<string, SourceConfig>): Promise<void> {
+    await new PolicyStore(this.client.db(this.events.dbName)).sync(sources);
     await this.duplicates.createIndex({ receivedAt: -1 });
     if (await this.migrations.findOne({ _id: 'dedup-v1' })) return;
     for await (const event of this.events.find().sort({ receivedAt: 1, _id: 1 })) {

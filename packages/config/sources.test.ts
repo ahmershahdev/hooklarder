@@ -19,6 +19,12 @@ describe('loadSources', () => {
     expect(source.get('example')).toMatchObject({ target: 'https://example.test/', allowPrivate: false });
   });
 
+  it('validates redaction pointers', () => {
+    const example = { provider: 'github', secret: 'fixture', redactFields: ['/customer/password'] };
+    expect(loadSources(JSON.stringify({ example })).get('example')?.redactFields).toEqual(example.redactFields);
+    expect(() => loadSources(JSON.stringify({ example: { ...example, redactFields: ['invalid'] } }))).toThrow();
+  });
+
   it('validates new provider configurations and retiring secrets', () => {
     const encoded = 'whsec_' + Buffer.alloc(32, 8).toString('base64');
     const sources = loadSources(JSON.stringify({
