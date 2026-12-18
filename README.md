@@ -19,7 +19,8 @@ the first sign of a format change is still a broken handler.
 ## Status
 
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
-Signature verification and delivery are under development. The other features above describe the goal.
+GitHub and generic SHA-256 HMAC signatures are verified before intake stores any data.
+Delivery and the other features above are under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -45,8 +46,18 @@ npm run build
 ### Intake
 
 Set `MONGODB_URI` to your database connection string, optionally set `MONGODB_DATABASE` (default `hooklarder`),
-then run `npm run build` and `npm run start:intake`. Set `INTAKE_PORT` to change the default port (3001).
-Send POST requests to `/hooks/<source>`. The endpoint accepts up to 1 MiB of uncompressed data.
+and set `HOOKLARDER_SOURCES` to a JSON object mapping source identifiers to provider and signing secret:
+
+```json
+{
+  "repository": { "provider": "github", "secret": "<signing-secret>" },
+  "custom": { "provider": "generic", "secret": "<signing-secret>" }
+}
+```
+
+Run `npm run build` and `npm run start:intake`. Set `INTAKE_PORT` to change the default port (3001).
+Send POST requests to `/hooks/<source>`. The endpoint accepts up to 1 MiB of uncompressed data. GitHub uses
+`X-Hub-Signature-256` and generic sources use `X-HookLarder-Signature`; both have the format `sha256=<hex digest>`.
 
 ## Stack
 
