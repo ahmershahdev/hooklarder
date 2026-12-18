@@ -1,0 +1,63 @@
+import { randomUUID } from 'node:crypto';
+import { Binary, MongoClient, type Db } from 'mongodb';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { dedupKey } from './dedup.js';
+import { MongoEventStore, type StoredEvent } from './events.js';
+import type { SourceConfig } from '../config/sources.js';
+
+const source: SourceConfig = { provider: 'github', secret: 'fixture' };
+const uri = process.env.HOOKLARDER_TEST_MONGODB_URI;
+
+function event(body: string, id?: string): StoredEvent {
+  return {
+    _id: randomUUID(), source: 'github', receivedAt: new Date(),
+    body: new Binary(Buffer.from(body)), rawHeaders: id ? ['x-github-delivery', id] : [],
+  };
+}
+
+it('prefers a provider identifier and falls back to an exact byte hash', () => {
+  expect(dedupKey(event('{}', 'fixture'), source).hash).toBe(dedupKey(event('{ }', 'fixture'), source).hash);
+  expect(dedupKey(event('{}'), source).hash).not.toBe(dedupKey(event('{ }'), source).hash);
+  expect(dedupKey(event('{}'), source).reason).toBe('body-hash');
+});
+
+describe.skipIf(!uri)('MongoDB duplicate detection', () => {
+  let client: MongoClient;
+  let db: Db;
+  let store: MongoEventStore;
+
+  beforeAll(async () => {
+    client = new MongoClient(uri!);
+    await client.connect();
+    db = client.db('hooklarder_test_' + randomUUID().replaceAll('-', ''));
+    store = new MongoEventStore(client, db.databaseName);
+  });
+
+  beforeEach(async () => {
+    for (const name of ['events', 'eventKeys', 'duplicates', 'storageMigrations']) await db.collection(name).deleteMany({});
+  });
+
+  afterAll(async () => {
+    await db?.dropDatabase();
+    await client?.close();
+  });
+
+  it('stores one immutable event across simultaneous provider retries', async () => {
+    const first = event('{}', 'fixture');
+    const second = event('{ }', 'fixture');
+    const results = await Promise.all([store.insert(first, dedupKey(first, source)), store.insert(second, dedupKey(second, source))]);
+    expect(results.map((result) => result?.id)).toEqual([results[0]?.id, results[0]?.id]);
+    expect(results.filter((result) => result?.duplicate)).toHaveLength(1);
+    expect(await store.events.countDocuments()).toBe(1);
+    expect(await store.listDuplicates()).toMatchObject([{ eventId: results[0]?.id, reason: 'provider-id' }]);
+  });
+
+  it('discovers identifiers for events stored before duplicate detection was added', async () => {
+    const original = event('{}', 'historic');
+    await store.insert(original);
+    await store.initializeDedup(new Map([['github', source]]));
+    const retry = event('{ }', 'historic');
+    expect(await store.insert(retry, dedupKey(retry, source))).toEqual({ id: original._id, duplicate: true });
+    expect(await store.events.findOne({ _id: original._id })).toEqual(original);
+  });
+});
