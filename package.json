@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc -p tsconfig.build.json",
-    "start:intake": "node dist/services/intake/main.js"
+    "start:intake": "node dist/services/intake/main.js",
+    "start:courier": "node dist/services/courier/main.js",
+    "dead-letters": "node dist/services/courier/dead-letters.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
