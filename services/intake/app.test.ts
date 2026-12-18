@@ -7,23 +7,24 @@ import { createIntake, MAX_BODY_BYTES } from './app.js';
 
 let app: INestApplication | undefined;
 
-async function start(insert: EventStore['insert']) {
+async function start(insert: EventStore['insert'], limits?: { requestsPerMinute: number; concurrent: number }) {
   app = await createIntake({ insert }, loadSources(JSON.stringify({
     github: { provider: 'github', secret: 'fixture' },
     generic: { provider: 'generic', secret: 'fixture' },
     stripe: { provider: 'stripe', secret: 'replacement', previousSecrets: ['fixture'] },
-  })));
+  })), limits);
   await app.listen(0, '127.0.0.1');
   return (await app.getUrl()) + '/hooks/github';
 }
 
-function signedRequest(url: string, body: Buffer | string, extra: Record<string, string> = {}) {
+function signedRequest(url: string, body: Buffer | string, extra: Record<string, string> = {}, signal?: AbortSignal) {
   const signature = 'sha256=' + createHmac('sha256', 'fixture').update(body).digest('hex');
   const header = url.endsWith('/generic') ? 'x-hooklarder-signature' : 'x-hub-signature-256';
   return fetch(url, {
     method: 'POST',
     headers: { [header]: signature, ...extra },
     body: typeof body === 'string' ? body : new Uint8Array(body),
+    ...(signal ? { signal } : {}),
   });
 }
 
@@ -78,6 +79,61 @@ describe('intake', () => {
     const url = await start(insert);
     const response = await signedRequest(url, 'x'.repeat(MAX_BODY_BYTES + 1));
     expect(response.status).toBe(413);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('limits requests before signature verification and storage', async () => {
+    const insert = vi.fn<EventStore['insert']>().mockResolvedValue(undefined);
+    const url = await start(insert, { requestsPerMinute: 2, concurrent: 4 });
+    expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(401);
+    expect((await signedRequest(url, '{}')).status).toBe(201);
+    const limited = await signedRequest(url, '{}', { 'x-forwarded-for': '192.0.2.1' });
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('retry-after')).toBeTruthy();
+    expect(insert).toHaveBeenCalledOnce();
+  });
+
+  it('rejects excessive concurrent requests while preserving in-flight writes', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const insert = vi.fn<EventStore['insert']>().mockReturnValue(pending);
+    const url = await start(insert, { requestsPerMinute: 20, concurrent: 1 });
+    const first = signedRequest(url, '{}');
+    try {
+      await vi.waitFor(() => expect(insert).toHaveBeenCalledOnce());
+      const rejected = await signedRequest(url, '{}', {}, AbortSignal.timeout(2000));
+      expect(rejected.status).toBe(503);
+      expect(rejected.headers.get('retry-after')).toBe('1');
+    } finally {
+      release();
+    }
+    expect((await first).status).toBe(201);
+    expect((await signedRequest(url, '{}')).status).toBe(201);
+  });
+
+  it('holds capacity until a durable write finishes even if the sender disconnects', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const insert = vi.fn<EventStore['insert']>().mockReturnValue(pending);
+    const url = await start(insert, { requestsPerMinute: 20, concurrent: 1 });
+    const controller = new AbortController();
+    const first = signedRequest(url, '{}', {}, controller.signal).catch(() => undefined);
+    try {
+      await vi.waitFor(() => expect(insert).toHaveBeenCalledOnce());
+      controller.abort();
+      await first;
+      expect((await signedRequest(url, '{}', {}, AbortSignal.timeout(2000))).status).toBe(503);
+      expect(insert).toHaveBeenCalledOnce();
+    } finally {
+      release();
+    }
+    await vi.waitFor(async () => expect((await signedRequest(url, '{}')).status).toBe(201));
+  });
+
+  it('rejects compressed bodies before signature verification or storage', async () => {
+    const insert = vi.fn<EventStore['insert']>();
+    const url = await start(insert);
+    expect((await signedRequest(url, Buffer.from([0x1f, 0x8b]), { 'content-encoding': 'gzip' })).status).toBe(415);
     expect(insert).not.toHaveBeenCalled();
   });
 

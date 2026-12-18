@@ -82,6 +82,14 @@ Run `npm run build` and `npm run start:intake`. Set `INTAKE_PORT` to change the 
 Send POST requests to `/hooks/<source>`. The endpoint accepts up to 1 MiB of uncompressed data. GitHub uses
 `X-Hub-Signature-256` and generic sources use `X-HookLarder-Signature`; both have the format `sha256=<hex digest>`.
 
+Intake bounds concurrent requests (128 per process) and applies a per-peer rate limit (6,000 requests per minute)
+before reading bodies. A global limit of four times the peer limit also applies. Configure
+`HOOKLARDER_INTAKE_CONCURRENT` and `HOOKLARDER_INTAKE_REQUESTS_PER_MINUTE` for your workload.
+Overload returns 429 or 503 with `Retry-After` so providers can retry. Forwarded IP headers are untrusted.
+Use ingress limits and source retention to control distributed traffic and disk usage.
+Webhook bytes are inert data and may contain arbitrary content, including malformed JSON. The console renders JSON as text.
+There is no file-upload feature or malware scanner. Handlers processing file content must validate and scan it themselves.
+
 ### Courier
 
 Run NATS with JetStream enabled. Set `NATS_URL`, the same MongoDB settings and the source configuration,
