@@ -150,12 +150,20 @@ Restart intake to update policy;
 existing alerts are checked against the current policy at read time. Original bytes remain encrypted
 and available for delivery until retention expires.
 
+### Payload retention
+
+Set `retentionDays` per source (1?3650 days) to expire bodies and headers after the
+configured duration. The API periodically purges expired payloads and their alert
+samples. Expired events cannot be replayed or searched. Metadata tombstones preserve
+deduplication identity, delivery history and schema history. Sources without a retention
+period retain payloads indefinitely. Backups have their own retention policy.
+
 ### Payload encryption
 
 Set the same base64-encoded 32-byte `HOOKLARDER_ENCRYPTION_KEY` for intake, courier and API.
 Newly stored raw bodies are encrypted with AES-256-GCM using unique nonces. Authentication binds the
 ciphertext to its event ID and source. The original bytes are recovered for replay and format detection.
-Historical plaintext events remain readable. Preserve the encryption key when backing up stored events.
+Historical plaintext events and samples are encrypted during service startup. Preserve the encryption key when backing up stored events.
 
 ## Stack
 

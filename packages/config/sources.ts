@@ -9,6 +9,7 @@ export interface SourceConfig {
   target?: string;
   allowPrivate?: boolean;
   redactFields?: string[];
+  retentionDays?: number;
 }
 
 export function loadSources(value: string | undefined): ReadonlyMap<string, SourceConfig> {
@@ -61,6 +62,11 @@ export function loadSources(value: string | undefined): ReadonlyMap<string, Sour
       }
       for (const field of source.redactFields) parsePointer(field);
       config.redactFields = source.redactFields;
+    }
+    if (source.retentionDays !== undefined) {
+      if (typeof source.retentionDays !== 'number' || !Number.isInteger(source.retentionDays) ||
+          source.retentionDays < 1 || source.retentionDays > 3650) throw new Error('Invalid retention days');
+      config.retentionDays = source.retentionDays;
     }
     sources.set(id, config);
   }

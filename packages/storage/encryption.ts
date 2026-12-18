@@ -43,6 +43,7 @@ export function encryptEvent(event: StoredEvent, key: Buffer): StoredEvent {
 }
 
 export function readEventBody(event: StoredEvent, key?: Buffer): Buffer {
+  if (event.expiredAt) throw new Error('Payload retention expired');
   if (!event.encryption) return Buffer.from(event.body.value());
   return decryptBytes({ body: event.body, encryption: event.encryption }, key, additionalData(event));
 }

@@ -2,6 +2,7 @@ import type { Db, Filter, Document } from 'mongodb';
 import type { Delivery, DeliveryStatus } from './deliveries.js';
 import { parseEventBody, type StoredEvent } from './events.js';
 import { parsePointer } from '../config/pointer.js';
+import { payloadExpired } from './retention.js';
 import { PolicyStore, redactsPath } from './policies.js';
 import { getEventType } from './baselines.js';
 
@@ -64,7 +65,7 @@ export class EventSearch {
   constructor(private readonly database: Db, private readonly key?: Buffer) {}
 
   async list(filters: EventFilters, limit = 50): Promise<EventPage> {
-    const match: Filter<StoredEvent> = {};
+    const match: Filter<StoredEvent> = { expiredAt: { $exists: false } };
     if (filters.source) match.source = filters.source;
     if (filters.from || filters.to) match.receivedAt = {
       ...(filters.from ? { $gte: filters.from } : {}), ...(filters.to ? { $lte: filters.to } : {}),
@@ -84,7 +85,7 @@ export class EventSearch {
       : { 'latest.0.status': filters.status } });
     pipeline.push({ $limit: 501 });
 
-    const policies = filters.field ? await new PolicyStore(this.database).list() : undefined;
+    const policies = await new PolicyStore(this.database).list();
     const events: EventSummary[] = [];
     let last: EventCursor | undefined;
     let scanned = 0;
@@ -96,11 +97,13 @@ export class EventSearch {
       last = { receivedAt: event.receivedAt, id: event._id };
       scanned++;
       bytes += event.body.value().byteLength;
+      const policy = policies.get(event.source);
+      if (payloadExpired(event, policy)) continue;
       let payload: unknown;
       try { payload = parseEventBody(event, this.key); } catch { payload = undefined; }
       const eventType = getEventType(event, payload);
       if (filters.eventType && filters.eventType !== eventType) continue;
-      if (filters.field && (redactsPath(policies?.get(event.source), filters.field) ||
+      if (filters.field && (redactsPath(policy, filters.field) ||
           fieldValue(payload, filters.field) !== filters.value)) continue;
       const latest = event.latest[0];
       events.push({

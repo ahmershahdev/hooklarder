@@ -91,6 +91,7 @@ export class BaselineStore {
 
   async scan(limit = 20): Promise<void> {
     const events = await this.events.aggregate<Pick<StoredEvent, '_id'>>([
+      { $match: { expiredAt: { $exists: false } } },
       { $sort: { receivedAt: 1, _id: 1 } },
       { $project: { _id: 1 } },
       { $lookup: { from: 'schemaObservations', localField: '_id', foreignField: '_id', as: 'observations',

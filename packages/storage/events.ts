@@ -12,6 +12,7 @@ export interface StoredEvent {
   rawHeaders: string[];
   body: Binary;
   encryption?: EncryptionMetadata;
+  expiredAt?: Date;
 }
 
 export interface IntakeResult { id: string; duplicate?: true }
@@ -41,8 +42,17 @@ export class MongoEventStore implements EventStore {
   async initializeDedup(sources: ReadonlyMap<string, SourceConfig>): Promise<void> {
     await new PolicyStore(this.client.db(this.events.dbName)).sync(sources);
     await this.duplicates.createIndex({ receivedAt: -1 });
+    if (this.key) {
+      const plaintext = { encryption: { $exists: false }, expiredAt: { $exists: false } };
+      for await (const event of this.events.find(plaintext)) {
+        const encrypted = encryptEvent(event, this.key);
+        await this.events.updateOne({ _id: event._id, ...plaintext }, {
+          $set: { body: encrypted.body, encryption: encrypted.encryption! },
+        });
+      }
+    }
     if (await this.migrations.findOne({ _id: 'dedup-v1' })) return;
-    for await (const event of this.events.find().sort({ receivedAt: 1, _id: 1 })) {
+    for await (const event of this.events.find({ expiredAt: { $exists: false } }).sort({ receivedAt: 1, _id: 1 })) {
       await this.reserve(event, dedupKey(event, sources.get(event.source), this.key));
     }
     await this.migrations.updateOne({ _id: 'dedup-v1' }, { $setOnInsert: { _id: 'dedup-v1' } }, { upsert: true });
