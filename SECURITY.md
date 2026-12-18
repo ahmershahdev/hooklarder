@@ -9,4 +9,5 @@ report.
 
 ## Supported versions
 
-There is no release yet. After the first release, fixes target the latest version.
+Security fixes target the latest published release.
+Check the [releases page](https://github.com/ahmershahdev/hooklarder/releases) for the current supported version.
