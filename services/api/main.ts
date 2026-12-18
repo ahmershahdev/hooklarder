@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb';
 import { parsePort } from '../../packages/config/port.js';
+import { MongoEventStore } from '../../packages/storage/events.js';
 import { BulkStore } from '../../packages/storage/bulk.js';
 import { runBulkReplay } from './bulk-scan.js';
 import { EventSearch } from '../../packages/storage/search.js';
@@ -23,7 +24,7 @@ try {
   await alerts.initialize();
   const bulk = new BulkStore(database);
   await bulk.initialize();
-  const app = await createApi(store, token, undefined, baselines, alerts, new EventSearch(database), bulk);
+  const app = await createApi(store, token, undefined, baselines, alerts, new EventSearch(database), bulk, new MongoEventStore(client, database.databaseName));
   await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
 
   const shutdown = new AbortController();

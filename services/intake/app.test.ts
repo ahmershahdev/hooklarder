@@ -2,12 +2,12 @@ import { createHmac } from 'node:crypto';
 import { loadSources } from '../../packages/config/sources.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import type { StoredEvent } from '../../packages/storage/events.js';
+import type { EventStore, StoredEvent } from '../../packages/storage/events.js';
 import { createIntake, MAX_BODY_BYTES } from './app.js';
 
 let app: INestApplication | undefined;
 
-async function start(insert: (event: StoredEvent) => Promise<void>) {
+async function start(insert: EventStore['insert']) {
   app = await createIntake({ insert }, loadSources(JSON.stringify({
     github: { provider: 'github', secret: 'fixture' },
     generic: { provider: 'generic', secret: 'fixture' },
@@ -113,5 +113,12 @@ describe('intake', () => {
     } });
     expect(response.status).toBe(201);
     expect(Buffer.from(insert.mock.calls[0]?.[0].body.value() ?? [])).toEqual(body);
+  });
+  it('reports a duplicate only after the storage layer records it', async () => {
+    const insert = vi.fn<EventStore['insert']>().mockResolvedValue({ id: 'original-event', duplicate: true });
+    const url = await start(insert);
+    const response = await signedRequest(url, '{}', { 'x-github-delivery': 'provider-fixture' });
+    expect(await response.json()).toEqual({ id: 'original-event', duplicate: true });
+    expect(insert.mock.calls[0]?.[1]).toMatchObject({ reason: 'provider-id' });
   });
 });

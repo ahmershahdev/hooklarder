@@ -1,13 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { validStandardSecret, type SourceConfig } from '../../packages/config/sources.js';
 
-export function singleHeader(rawHeaders: string[], name: string): string | undefined {
-  const values: string[] = [];
-  for (let index = 0; index < rawHeaders.length; index += 2) {
-    if (rawHeaders[index]?.toLowerCase() === name) values.push(rawHeaders[index + 1] ?? '');
-  }
-  return values.length === 1 ? values[0] : undefined;
-}
+import { singleHeader } from '../../packages/config/headers.js';
 
 function validTimestamp(value: string, now: number): boolean {
   return /^\d{1,13}$/.test(value) && Math.abs(Number(value) - now) <= 300;

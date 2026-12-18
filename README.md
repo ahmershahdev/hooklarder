@@ -135,6 +135,13 @@ Start, pause or resume it with POST requests to `/api/bulk-replays/<id>/start`, 
 Pause stops new scheduling after any in-flight operation. Use `GET /api/bulk-replays/<id>` to see
 scheduled and skipped events and the job status.
 
+### Duplicate detection
+
+Intake detects duplicate provider event IDs or, when absent, duplicate body hashes within each source.
+Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicates return the stored event ID
+and `duplicate: true` after recording the dropped request. The original event remains immutable.
+`GET /api/duplicates` lists dropped deliveries and their reason.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,

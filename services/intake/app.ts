@@ -8,6 +8,7 @@ import { NestFactory } from '@nestjs/core';
 import express, { type Request } from 'express';
 import { Binary } from 'mongodb';
 import type { SourceConfig } from '../../packages/config/sources.js';
+import { dedupKey } from '../../packages/storage/dedup.js';
 import { verifySignature } from './signatures.js';
 import type { EventStore } from '../../packages/storage/events.js';
 
@@ -36,17 +37,17 @@ class IntakeController {
     const id = randomUUID();
 
     try {
-      await this.store.insert({
+      const event = {
         _id: id,
         source,
         receivedAt: new Date(),
         rawHeaders: request.rawHeaders,
         body: new Binary(body),
-      });
+      };
+      return await this.store.insert(event, dedupKey(event, config)) ?? { id };
     } catch {
       throw new ServiceUnavailableException('Event storage unavailable');
     }
-    return { id };
   }
 }
 
