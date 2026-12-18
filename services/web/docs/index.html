@@ -27,21 +27,21 @@
     <a class="brand" href="/" aria-label="HookLarder home"><img src="/favicon.svg" alt="" width="40" height="40">HookLarder</a>
     <nav aria-label="Main navigation"><a href="/docs/" aria-current="page">Docs</a><a class="button" href="/app/">Open console <span aria-hidden="true">→</span></a></nav>
   </header>
-  <main id="main" class="docs">
+  <main id="main" class="docs" tabindex="-1">
     <nav aria-label="Breadcrumb" class="breadcrumbs"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Documentation</span></nav>
     <h1>Install HookLarder.</h1>
     <p class="intro">Run the intake, courier, API and web console together with MongoDB and NATS JetStream.</p>
     <section><h2>1. Clone and configure</h2><p>Install Docker with Compose and Node.js 24. Clone the repository and copy the environment template.</p>
-      <pre><code>git clone https://github.com/ahmershahdev/hooklarder.git
+      <pre tabindex="0"><code>git clone https://github.com/ahmershahdev/hooklarder.git
 cd hooklarder
 cp .env.example .env</code></pre>
       <p>On PowerShell use <code>Copy-Item .env.example .env</code>. Generate a separate URL-safe random value for each of <code>MONGO_ADMIN_PASSWORD</code>, <code>MONGO_APP_PASSWORD</code>, <code>NATS_PASSWORD</code> and <code>HOOKLARDER_API_TOKEN</code>.</p>
-      <pre><code>node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"</code></pre>
+      <pre tabindex="0"><code>node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"</code></pre>
       <p>Generate the shared payload encryption key with:</p>
-      <pre><code>node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"</code></pre>
+      <pre tabindex="0"><code>node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"</code></pre>
       <p>Put the encryption key in <code>HOOKLARDER_ENCRYPTION_KEY</code> and preserve it with backups. Set <code>HOOKLARDER_WEB_ORIGIN</code> to the exact public web origin. For local use it defaults to <code>http://localhost:3000</code>.</p></section>
     <section><h2>2. Configure a source</h2><p>Set <code>HOOKLARDER_SOURCES</code> to a JSON object containing your verified source configuration. Replace the illustrative signing secret and destination with your own values.</p>
-      <pre><code>{
+      <pre tabindex="0"><code>{
   "checkout": {
     "provider": "stripe",
     "secret": "&lt;signing-secret&gt;",
@@ -52,7 +52,7 @@ cp .env.example .env</code></pre>
 }</code></pre>
       <p>Supported providers are GitHub, generic HMAC, Stripe, Shopify and Standard Webhooks v1. Set <code>previousSecrets</code> during a signing-key rotation. Private destinations are blocked unless specifically allowed per source.</p>
       <p>Redaction uses JSON pointers. Retention limits body and header storage. The original unredacted bytes remain encrypted and replayable until expiration.</p></section>
-    <section><h2>3. Start and connect</h2><pre><code>docker compose up -d --build</code></pre>
+    <section><h2>3. Start and connect</h2><pre tabindex="0"><code>docker compose up -d --build</code></pre>
       <p>By default, intake listens on <code>http://localhost:3001/hooks/&lt;source&gt;</code>, the authenticated API on port 3002 and the console on port 3000. Bind public webhook ingress through your own TLS reverse proxy.</p>
       <p>Open the console with the configured API token, or configure <a class="text-link" href="https://github.com/ahmershahdev/hooklarder#oidc-sign-in">OIDC sign-in</a> for viewer and operator roles. The API accepts bearer-authenticated search, detail and replay requests.</p>
       <a class="button" href="/app/">Open console <span aria-hidden="true">→</span></a></section>

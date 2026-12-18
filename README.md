@@ -48,6 +48,11 @@ npm test
 npm run build
 ```
 
+Install the pinned Playwright Chromium browser with `npx playwright install --only-shell chromium`,
+then run `npm run test:browser` after building. The suite checks desktop and mobile keyboard navigation,
+accessible control names and roles, WCAG contrast and other automated accessibility rules, and operator
+and viewer access to the console using a local fixture API.
+
 ### Intake
 
 Set `MONGODB_URI` to your database connection string, optionally set `MONGODB_DATABASE` (default `hooklarder`),
