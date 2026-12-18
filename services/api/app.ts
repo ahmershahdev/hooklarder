@@ -9,6 +9,7 @@ import type { DeliveryStore } from '../../packages/storage/deliveries.js';
 import { apiSecurity, assertNoBody, parseEventId } from './security.js';
 import { BASELINES, BaselineController, parseLimit, type BaselinePort } from './baselines.js';
 
+import { SEARCH, SearchController, type SearchPort } from './search.js';
 import type { AlertStore } from '../../packages/storage/alerts.js';
 
 const STORE = Symbol('DeliveryStore');
@@ -51,13 +52,14 @@ class AlertController {
 }
 
 export async function createApi(store: ReplayStore, token: string, requestsPerMinute = 120,
-  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>): Promise<INestApplication> {
+  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>, search?: SearchPort): Promise<INestApplication> {
   const security = apiSecurity(token, requestsPerMinute);
 
   @Module({
-    controllers: [ReplayController, ...(baselines ? [BaselineController] : []), ...(alerts ? [AlertController] : [])],
+    controllers: [ReplayController, ...(baselines ? [BaselineController] : []), ...(alerts ? [AlertController] : []),
+      ...(search ? [SearchController] : [])],
     providers: [{ provide: STORE, useValue: store }, ...(baselines ? [{ provide: BASELINES, useValue: baselines }] : []),
-      ...(alerts ? [{ provide: ALERTS, useValue: alerts }] : [])],
+      ...(alerts ? [{ provide: ALERTS, useValue: alerts }] : []), ...(search ? [{ provide: SEARCH, useValue: search }] : [])],
   })
   class ApiModule {}
 
