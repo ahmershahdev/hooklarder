@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fixture-api
+spec:
+  selector:
+    matchLabels:
+      app: fixture-api
+  template:
+    metadata:
+      labels:
+        app: fixture-api
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: hooklarder:tekton-ci
+          imagePullPolicy: Never
+          command: [node, /fixture/server.mjs]
+          ports:
+            - containerPort: 3000
+          env:
+            - name: FIXTURE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hooklarder-api
+                  key: token
+          volumeMounts:
+            - name: fixture
+              mountPath: /fixture
+              readOnly: true
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 1
+      volumes:
+        - name: fixture
+          configMap:
+            name: fixture-api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fixture-api
+spec:
+  selector:
+    app: fixture-api
+  ports:
+    - port: 3000
+      targetPort: 3000
