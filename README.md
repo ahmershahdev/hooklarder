@@ -20,7 +20,8 @@ the first sign of a format change is still a broken handler.
 
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
 GitHub and generic SHA-256 HMAC signatures are verified before intake stores any data.
-Delivery and the other features above are under development.
+The courier delivers stored webhooks through NATS JetStream with bounded retries and a dead-letter list.
+Replay and format detection are under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -58,6 +59,17 @@ and set `HOOKLARDER_SOURCES` to a JSON object mapping source identifiers to prov
 Run `npm run build` and `npm run start:intake`. Set `INTAKE_PORT` to change the default port (3001).
 Send POST requests to `/hooks/<source>`. The endpoint accepts up to 1 MiB of uncompressed data. GitHub uses
 `X-Hub-Signature-256` and generic sources use `X-HookLarder-Signature`; both have the format `sha256=<hex digest>`.
+
+### Courier
+
+Run NATS with JetStream enabled. Set `NATS_URL`, the same MongoDB settings and the source configuration,
+including a `target` URL for each source to deliver. A source can explicitly set `allowPrivate` to true
+to deliver to a private address. By default the courier blocks private and metadata addresses.
+
+Run `npm run start:courier` to publish and deliver stored events. Deliveries carry a stable
+`X-HookLarder-Event-ID` and a delivery identifier. Failed attempts are retried after 1 second, 5 seconds,
+30 seconds, 2 minutes and 10 minutes, then recorded as dead letters. List the latest 100 dead-letter records
+with `npm run dead-letters`.
 
 ## Stack
 
