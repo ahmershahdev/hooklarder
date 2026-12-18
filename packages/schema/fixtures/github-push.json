@@ -1,0 +1,64 @@
+{
+  "before": {
+    "ref": "refs/heads/main",
+    "before": "fixture-before",
+    "after": "fixture-after",
+    "commits": [
+      {
+        "id": "commit-1",
+        "message": "Update fixture"
+      }
+    ],
+    "head_commit": {
+      "id": "commit-1",
+      "message": "Update fixture"
+    },
+    "repository": {
+      "id": 101,
+      "name": "example",
+      "private": true
+    }
+  },
+  "after": {
+    "ref": "refs/heads/main",
+    "before": "fixture-after",
+    "after": "fixture-next",
+    "commits": [
+      {
+        "id": "commit-2",
+        "message": "Second update"
+      }
+    ],
+    "repository": {
+      "id": "101",
+      "name": "example",
+      "private": true,
+      "visibility": "private"
+    }
+  },
+  "expected": [
+    {
+      "path": [
+        "head_commit"
+      ],
+      "kind": "removed",
+      "severity": "breaking"
+    },
+    {
+      "path": [
+        "repository",
+        "id"
+      ],
+      "kind": "types",
+      "severity": "breaking"
+    },
+    {
+      "path": [
+        "repository",
+        "visibility"
+      ],
+      "kind": "added",
+      "severity": "compatible"
+    }
+  ]
+}
