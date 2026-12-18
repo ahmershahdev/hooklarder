@@ -6,7 +6,8 @@ import {
 import { NestFactory } from '@nestjs/core';
 import type { Application, Request } from 'express';
 import type { DeliveryStore } from '../../packages/storage/deliveries.js';
-import { apiSecurity } from './security.js';
+import { apiSecurity, assertNoBody, parseEventId } from './security.js';
+import { BASELINES, BaselineController, type BaselinePort } from './baselines.js';
 
 const STORE = Symbol('DeliveryStore');
 type ReplayStore = Pick<DeliveryStore, 'replay'>;
@@ -19,33 +20,30 @@ class ReplayController {
   @HttpCode(202)
   async replay(@Param('id') eventId: string, @Headers('idempotency-key') key: string | undefined,
     @Req() request: Request) {
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) {
-      throw new BadRequestException('Invalid event identifier');
-    }
+    const normalizedId = parseEventId(eventId);
     if (key !== undefined && (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(key))) {
       throw new BadRequestException('Invalid idempotency key');
     }
-    if (request.headers['transfer-encoding'] || Number(request.headers['content-length'] ?? 0) !== 0) {
-      throw new BadRequestException('Replay does not accept a request body');
-    }
+    assertNoBody(request);
 
     let id: string | null;
     try {
-      id = await this.store.replay(eventId.toLowerCase(), key);
+      id = await this.store.replay(normalizedId, key);
     } catch {
       throw new ServiceUnavailableException('Delivery storage unavailable');
     }
     if (!id) throw new NotFoundException('Event not found');
-    return { id, eventId: eventId.toLowerCase() };
+    return { id, eventId: normalizedId };
   }
 }
 
-export async function createApi(store: ReplayStore, token: string, requestsPerMinute = 120): Promise<INestApplication> {
+export async function createApi(store: ReplayStore, token: string, requestsPerMinute = 120,
+  baselines?: BaselinePort): Promise<INestApplication> {
   const security = apiSecurity(token, requestsPerMinute);
 
   @Module({
-    controllers: [ReplayController],
-    providers: [{ provide: STORE, useValue: store }],
+    controllers: [ReplayController, ...(baselines ? [BaselineController] : [])],
+    providers: [{ provide: STORE, useValue: store }, ...(baselines ? [{ provide: BASELINES, useValue: baselines }] : [])],
   })
   class ApiModule {}
 
