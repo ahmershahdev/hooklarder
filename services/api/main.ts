@@ -1,5 +1,7 @@
 import { MongoClient } from 'mongodb';
 import { parsePort } from '../../packages/config/port.js';
+import { BulkStore } from '../../packages/storage/bulk.js';
+import { runBulkReplay } from './bulk-scan.js';
 import { EventSearch } from '../../packages/storage/search.js';
 import { AlertStore } from '../../packages/storage/alerts.js';
 import { BaselineStore } from '../../packages/storage/baselines.js';
@@ -19,15 +21,18 @@ try {
   await baselines.initialize();
   const alerts = new AlertStore(database);
   await alerts.initialize();
-  const app = await createApi(store, token, undefined, baselines, alerts, new EventSearch(database));
+  const bulk = new BulkStore(database);
+  await bulk.initialize();
+  const app = await createApi(store, token, undefined, baselines, alerts, new EventSearch(database), bulk);
   await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
 
   const shutdown = new AbortController();
   const scanner = runSchemaScan(baselines, alerts, shutdown.signal);
+  const scheduler = runBulkReplay(bulk, shutdown.signal);
   const stop = async () => {
     shutdown.abort();
     await app.close();
-    await scanner;
+    await Promise.all([scanner, scheduler]);
     await client.close();
   };
   process.once('SIGINT', stop);

@@ -30,7 +30,7 @@ Target: 2027-11-21. Recover from a bad day in minutes.
 
 - [x] Stripe, Shopify and Standard Webhooks signature checks, with secret rotation
 - [x] Search by source, type, time, status and payload field
-- [ ] Bulk replay with a preview, rate limit, pause and resume
+- [x] Bulk replay with a preview, rate limit, pause and resume
 - [ ] Duplicate detection with a clear record of what was dropped
 - [ ] Redaction, retention and encryption of stored payloads
 - [ ] Delivery address protection with tests for redirects and DNS changes
