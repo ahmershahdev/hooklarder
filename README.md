@@ -275,6 +275,20 @@ The [Helm chart](charts/hooklarder/README.md) deploys the four services using ex
 instances and Kubernetes Secrets. It supports private ClusterIP services, optional TLS ingress and OIDC.
 Install KEDA to enable courier autoscaling based on the JetStream consumer's queue depth.
 
+## Container image releases
+
+The image workflow builds `linux/amd64` and `linux/arm64` from the pinned Node.js base image and includes an SPDX
+SBOM and SLSA build provenance for each architecture. Release tags are promoted only after the manifest digest
+has been signed and verified through Sigstore using the GitHub Actions OIDC identity. Verify a release by digest:
+
+```sh
+cosign verify ghcr.io/ahmershahdev/hooklarder@sha256:<digest> \
+  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v<version> \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Retrieve the digest and a platform-specific SBOM with `docker buildx imagetools inspect`.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,
