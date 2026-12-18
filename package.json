@@ -20,6 +20,7 @@
     "dead-letters": "node dist/services/courier/dead-letters.js",
     "start:api": "node dist/services/api/main.js",
     "test:compose": "node scripts/compose-e2e.mjs",
+    "test:load": "node scripts/load-test.mjs",
     "dev:web": "vite --config services/web/vite.config.ts",
     "preview:web": "vite preview --config services/web/vite.config.ts",
     "start:web": "node dist/services/web/main.js",

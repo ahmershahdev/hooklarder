@@ -27,6 +27,7 @@ createServer(async (request, response) => {
       eventId: request.headers['x-hooklarder-event-id'],
       deliveryId: request.headers['x-hooklarder-delivery-id'],
       body: Buffer.concat(chunks).toString('base64'),
+      receivedAt: Date.now(),
     });
     if (holding) {
       pending.add(response);
