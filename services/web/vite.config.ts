@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { defineConfig, type Connect } from 'vite';
+import { publicSiteUrl } from './site-url.js';
 
 const upstream = process.env.API_INTERNAL_URL;
 const proxy = upstream ? { '/api': { target: upstream, changeOrigin: true } } : undefined;
@@ -16,7 +17,7 @@ const tokenSession: Connect.NextHandleFunction = (_request, response) => {
 export default defineConfig(({ mode }) => {
   const publicSite = mode === 'public-site';
   return {
-    base: publicSite ? '/hooklarder/' : '/',
+    base: publicSite ? publicSiteUrl().base : '/',
     plugins: [{
       name: 'local-token-session',
       configureServer(server) { server.middlewares.use('/auth/session', tokenSession); },

@@ -268,6 +268,7 @@ and `duplicate: true` after recording the dropped request. The original event re
 The [public landing page and installation guide](https://ahmershahdev.github.io/hooklarder/) are hosted on GitHub Pages.
 Self-hosted installations also serve them at `/` and `/docs/`.
 Public pages include structured data, sitemap and crawler instructions.
+The Pages workflow reads the configured public URL and adapts asset paths, navigation and canonical metadata to it.
 Docker Compose serves the console at `http://localhost:3000/app`. Connect using your configured API token.
 Set `HOOKLARDER_WEB_ORIGIN` to the exact browser-facing origin if you change the port or deploy behind HTTPS.
 For standalone serving, set `API_INTERNAL_URL` to the internal API origin, build, then run `npm run start:web`.
