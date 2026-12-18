@@ -3,13 +3,16 @@ import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { env, platform } from 'node:process';
 import { log } from 'node:console';
 
 const docker = (platform === 'win32'
-  ? ['C:/Program Files/Docker/Docker/resources/bin/docker.exe']
-  : ['/usr/bin/docker', '/usr/local/bin/docker', '/opt/homebrew/bin/docker']).find(existsSync);
+  ? ['C:/Program Files/Docker/Docker/resources/bin/docker.exe',
+    ...(env.LOCALAPPDATA ? [join(env.LOCALAPPDATA, 'Programs/DockerDesktop/resources/bin/docker.exe')] : [])]
+  : ['/usr/bin/docker', '/usr/local/bin/docker', '/opt/homebrew/bin/docker'])
+  .find((location) => isAbsolute(location) && existsSync(location));
 if (!docker) throw new Error('Docker CLI not found in a standard installation directory');
 
 const project = 'hooklarder-test-' + randomBytes(6).toString('hex');
