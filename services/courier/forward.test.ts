@@ -1,0 +1,64 @@
+import { createServer, type Server } from 'node:http';
+import { once } from 'node:events';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { afterEach, expect, it } from 'vitest';
+import { ApiClient } from '../../packages/config/api-client.js';
+import { forwardEvents, type ForwardResult } from './forward.js';
+
+const servers: Server[] = [];
+async function listen(server: Server) {
+  servers.push(server);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Fixture unavailable');
+  return address.port;
+}
+
+afterEach(async () => {
+  for (const server of servers.splice(0)) {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it('forwards selected original bytes with stable IDs and reports handler failures', async () => {
+  const first = randomUUID();
+  const second = randomUUID();
+  const token = randomBytes(32).toString('base64url');
+  const bytes = Buffer.from([255, 0, 10, 123]);
+  const apiPort = await listen(createServer((request, response) => {
+    expect(request.headers.authorization).toBe('Bearer ' + token);
+    response.setHeader('Content-Type', 'application/json');
+    if (request.method === 'GET') {
+      expect(request.url).toContain('source=fixture');
+      response.end(JSON.stringify({ events: [{ id: first }, { id: second }] }));
+    } else {
+      const id = request.url!.split('/')[3];
+      response.end(JSON.stringify({ id, source: 'fixture', receivedAt: new Date(), body: bytes.toString('base64'),
+        rawHeaders: ['Content-Type', 'application/octet-stream', 'Cookie', 'fixture'] }));
+    }
+  }));
+  const received: Buffer[] = [];
+  const handlerPort = await listen(createServer(async (request, response) => {
+    expect(request.headers.cookie).toBeUndefined();
+    expect(request.headers['x-hooklarder-event-id']).toBe(received.length ? second : first);
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    received.push(Buffer.concat(chunks));
+    response.writeHead(received.length === 1 ? 204 : 503).end();
+  }));
+  const reports: ForwardResult[] = [];
+  const summary = await forwardEvents(new ApiClient('http://127.0.0.1:' + apiPort, token), {
+    port: handlerPort, path: '/hook', limit: 10, filters: new URLSearchParams({ source: 'fixture' }),
+  }, (result) => reports.push(result));
+  expect(received).toEqual([bytes, bytes]);
+  expect(summary).toEqual({ delivered: 1, failed: 1 });
+  expect(reports).toEqual([{ id: first, statusCode: 204 }, { id: second, statusCode: 503 }]);
+});
+
+it('rejects external forward targets before any network request', async () => {
+  const client = new ApiClient('http://127.0.0.1:1', randomBytes(32).toString('base64url'));
+  await expect(forwardEvents(client, { port: 3000, path: '//invalid.test', limit: 1, filters: new URLSearchParams() }, () => {}))
+    .rejects.toThrow('Invalid local destination');
+});

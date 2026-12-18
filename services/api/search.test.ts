@@ -23,7 +23,10 @@ it('passes authenticated event filters through the HTTP endpoint', async () => {
   const token = randomBytes(32).toString('base64url');
   const list = vi.fn().mockResolvedValue({ events: [] });
   const detail = vi.fn().mockResolvedValue(null);
-  const app = await createApi({ replay: vi.fn() }, token, 120, undefined, undefined, { list, detail });
+  const viewer = randomBytes(32).toString('base64url');
+  const exportEvent = vi.fn().mockResolvedValue({ body: 'Zml4dHVyZQ==' });
+  const app = await createApi({ replay: vi.fn() }, token, 120, undefined, undefined,
+    { list, detail, exportEvent }, undefined, undefined, viewer);
   try {
     await app.listen(0, '127.0.0.1');
     const url = (await app.getUrl()) + '/api/events?source=example&limit=20';
@@ -38,6 +41,13 @@ it('passes authenticated event filters through the HTTP endpoint', async () => {
     expect((await fetch(detailUrl, { headers })).status).toBe(404);
     expect(detail).toHaveBeenCalledWith(id);
     expect((await fetch(detailUrl.replace(id, '%24ne'), { headers })).status).toBe(400);
+    expect((await fetch(detailUrl + '/export', { method: 'POST', headers: { authorization: 'Bearer ' + viewer } })).status).toBe(403);
+    expect(exportEvent).not.toHaveBeenCalled();
+    const exported = await fetch(detailUrl + '/export', { method: 'POST', headers });
+    expect(exported.status).toBe(200);
+    expect(exported.headers.get('cache-control')).toBe('no-store');
+    expect(await exported.json()).toEqual({ body: 'Zml4dHVyZQ==' });
+    expect(exportEvent).toHaveBeenCalledWith(id);
   } finally {
     await app.close();
   }

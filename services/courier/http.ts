@@ -3,16 +3,10 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import ipaddr from 'ipaddr.js';
+import { forwardableHeaders } from '../../packages/config/delivery-headers.js';
 import type { SourceConfig } from '../../packages/config/sources.js';
 import { readEventBody } from '../../packages/storage/encryption.js';
 import type { StoredEvent } from '../../packages/storage/events.js';
-
-const excludedHeaders = new Set([
-  'host', 'content-length', 'connection', 'keep-alive', 'transfer-encoding',
-  'te', 'trailer', 'upgrade', 'expect', 'authorization', 'cookie',
-  'proxy-authenticate', 'proxy-authorization', 'proxy-connection',
-  'forwarded', 'via', 'x-hooklarder-event-id', 'x-hooklarder-delivery-id',
-]);
 
 function publicAddress(address: string): boolean {
   const normalized = ipaddr.process(address);
@@ -43,27 +37,13 @@ async function resolveHost(host: string, allowPrivate: boolean): Promise<string>
 }
 
 function deliveryHeaders(event: StoredEvent, id: string, target: URL, length: number): string[] {
-  const excluded = new Set(excludedHeaders);
-  for (let index = 0; index < event.rawHeaders.length; index += 2) {
-    if (event.rawHeaders[index]?.toLowerCase() === 'connection') {
-      for (const token of (event.rawHeaders[index + 1] ?? '').split(',')) excluded.add(token.trim().toLowerCase());
-    }
-  }
-  const headers: string[] = [];
-  for (let index = 0; index < event.rawHeaders.length; index += 2) {
-    const name = event.rawHeaders[index]!;
-    const lower = name.toLowerCase();
-    if (!excluded.has(lower) && !lower.startsWith('x-forwarded-')) {
-      headers.push(name, event.rawHeaders[index + 1]!);
-    }
-  }
-  return headers.concat([
+  return forwardableHeaders(event.rawHeaders).concat([
     'Host', target.host, 'Content-Length', String(length),
     'X-HookLarder-Event-ID', event._id, 'X-HookLarder-Delivery-ID', id,
   ]);
 }
 
-export async function sendWebhook(source: SourceConfig, event: StoredEvent, id: string, key?: Buffer): Promise<number> {
+export async function sendWebhook(source: Pick<SourceConfig, 'target' | 'allowPrivate'>, event: StoredEvent, id: string, key?: Buffer): Promise<number> {
   if (!source.target) throw new Error('Destination is missing');
   const target = new URL(source.target);
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.hash) {

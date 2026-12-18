@@ -182,6 +182,22 @@ and up to 100 recent deliveries with attempt history. It requires an API bearer 
 Optionally set a separate `HOOKLARDER_VIEWER_TOKEN` for read-only API access.
 The API token remains an operator credential.
 
+### Forward retained events to a local handler
+
+Set `HOOKLARDER_API_URL` to the API origin and `HOOKLARDER_API_TOKEN` to an operator credential.
+Build the project, then run:
+
+```sh
+npm run forward -- --port 8080 --source checkout --limit 10
+npm run forward -- --port 8080 --path /webhook --event <event-id>
+```
+
+The command exports original unredacted bytes through the operator-only `POST /api/events/<id>/export`
+endpoint and forwards them to the specified loopback port. Credentials and connection headers are removed.
+The local command preserves stable event IDs, reports handler status, and exits nonzero on failed deliveries.
+Local forwarding is for debugging and does not enqueue a centrally tracked replay. Use the API replay
+endpoint for durable courier delivery. Run `npm run forward -- --help` for all supported filters.
+
 ### Destination protection
 
 Courier accepts only HTTP and HTTPS destinations. It resolves and checks every returned

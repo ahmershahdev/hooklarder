@@ -42,7 +42,7 @@ Target: 2027-12-05. Daily use by developers and by pipelines.
 - [x] Event list and detail with payload view and delivery timeline
 - [x] Format history page with differences side by side
 - [x] OIDC sign-in with viewer and operator roles
-- [ ] Command that forwards events to a local port
+- [x] Command that forwards events to a local port
 - [ ] Tekton task that replays a saved set and fails on handler errors
 - [ ] Keyboard, screen reader and contrast checks in the browser tests
 
