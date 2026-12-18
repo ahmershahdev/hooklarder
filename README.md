@@ -34,7 +34,7 @@ The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 Install Node.js 24 and run:
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run lint
 npm run typecheck
 npm test
