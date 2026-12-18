@@ -142,6 +142,14 @@ Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicate
 and `duplicate: true` after recording the dropped request. The original event remains immutable.
 `GET /api/duplicates` lists dropped deliveries and their reason.
 
+### Destination protection
+
+Courier accepts only HTTP and HTTPS destinations. It resolves and checks every returned
+address before each attempt, connects to the checked address with the original Host and
+TLS server name, and never follows redirects. Private and metadata addresses are blocked
+unless the administrator explicitly sets `allowPrivate: true` for the source. DNS lookup
+and HTTP requests have bounded deadlines.
+
 ### Source redaction
 
 Set `redactFields` in each source configuration to a list of JSON pointers (for example
@@ -152,7 +160,7 @@ and available for delivery until retention expires.
 
 ### Payload retention
 
-Set `retentionDays` per source (1?3650 days) to expire bodies and headers after the
+Set `retentionDays` per source (1 to 3650 days) to expire bodies and headers after the
 configured duration. The API periodically purges expired payloads and their alert
 samples. Expired events cannot be replayed or searched. Metadata tombstones preserve
 deduplication identity, delivery history and schema history. Sources without a retention

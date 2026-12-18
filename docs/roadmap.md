@@ -33,7 +33,7 @@ Target: 2027-11-21. Recover from a bad day in minutes.
 - [x] Bulk replay with a preview, rate limit, pause and resume
 - [x] Duplicate detection with a clear record of what was dropped
 - [x] Redaction, retention and encryption of stored payloads
-- [ ] Delivery address protection with tests for redirects and DNS changes
+- [x] Delivery address protection with tests for redirects and DNS changes
 
 ## M4 Web app and Tekton task
 
