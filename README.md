@@ -22,7 +22,8 @@ The intake service now stores raw webhook bytes and headers in MongoDB before ac
 GitHub and generic SHA-256 HMAC signatures are verified before intake stores any data.
 The courier delivers stored webhooks through NATS JetStream with bounded retries and a dead-letter list.
 The authenticated API can replay an individual stored event. Docker Compose runs the receive, store, deliver
-and replay services locally. Format detection is under development.
+and replay services locally. The pure schema package infers and merges JSON shapes, including optional and nullable
+fields and heterogeneous arrays. Automatic format-change detection is under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
