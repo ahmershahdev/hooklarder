@@ -1,13 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect } from 'vite';
 
 const upstream = process.env.API_INTERNAL_URL;
 const proxy = upstream ? { '/api': { target: upstream, changeOrigin: true } } : undefined;
 
+const tokenSession: Connect.NextHandleFunction = (_request, response) => {
+  response.setHeader('Content-Type', 'application/json');
+  response.setHeader('Cache-Control', 'no-store');
+  response.end('{"mode":"token"}');
+};
+
 export default defineConfig({
   plugins: [{
+    name: 'local-token-session',
+    configureServer(server) { server.middlewares.use('/auth/session', tokenSession); },
+    configurePreviewServer(server) { server.middlewares.use('/auth/session', tokenSession); },
+  }, {
     name: 'geist-license',
     generateBundle() {
       const license = createRequire(import.meta.url).resolve('@fontsource-variable/geist/LICENSE');

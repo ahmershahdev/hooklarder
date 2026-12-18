@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { EventDetail, EventPage } from '../../../packages/storage/search.js';
 import { FormatHistory } from './formats.js';
-import { api } from './api.js';
+import { accessRole, api } from './api.js';
 import './style.css';
 
 const statuses = ['queued', 'delivering', 'retrying', 'delivered', 'dead'];
@@ -19,7 +19,7 @@ function timestamp(value: Date) {
   return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function Credentials({ connect }: { connect: (token: string) => void }) {
+function Credentials({ connect }: { connect: (token: string, canOperate: boolean) => void }) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -29,8 +29,8 @@ function Credentials({ connect }: { connect: (token: string) => void }) {
     setChecking(true);
     setError('');
     try {
-      await api<EventPage>('events?limit=1', token.trim());
-      connect(token.trim());
+      const role = await accessRole(token.trim());
+      connect(token.trim(), role === 'operator');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Connection failed.');
     } finally {
@@ -54,7 +54,7 @@ function Credentials({ connect }: { connect: (token: string) => void }) {
   </main>;
 }
 
-function EventDetails({ detail, token, refresh }: { detail: EventDetail; token: string; refresh: () => void }) {
+function EventDetails({ detail, token, refresh, canOperate, csrfToken }: { detail: EventDetail; token: string; refresh: () => void; canOperate: boolean; csrfToken?: string }) {
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const replayKey = useRef<string | undefined>(undefined);
@@ -66,7 +66,7 @@ function EventDetails({ detail, token, refresh }: { detail: EventDetail; token: 
     setPending(true);
     setMessage('');
     try {
-      await api('events/' + detail.id + '/replay', token, undefined, { idempotencyKey: replayKey.current });
+      await api('events/' + detail.id + '/replay', token, undefined, { idempotencyKey: replayKey.current, ...(csrfToken ? { csrfToken } : {}) });
       replayKey.current = undefined;
       setMessage('Replay queued.');
       refresh();
@@ -83,7 +83,7 @@ function EventDetails({ detail, token, refresh }: { detail: EventDetail; token: 
     <p className="event-id">{detail.id}</p>
     <dl className="meta"><div><dt>Received</dt><dd>{timestamp(detail.receivedAt)}</dd></div>
       <div><dt>Payload size</dt><dd>{detail.bodyBytes.toLocaleString()} bytes</dd></div></dl>
-    <button className="primary" onClick={() => void replay()} disabled={pending}>{pending ? 'Queueing…' : 'Replay event'}</button>
+    {canOperate && <button className="primary" onClick={() => void replay()} disabled={pending}>{pending ? 'Queueing…' : 'Replay event'}</button>}
     <p role="status" className="muted">{message}</p>
     <h3>Payload</h3>
     {detail.payload.kind === 'json' ? <pre tabIndex={0}>{JSON.stringify(detail.payload.value, null, 2)}</pre>
@@ -99,7 +99,7 @@ function EventDetails({ detail, token, refresh }: { detail: EventDetail; token: 
   </>;
 }
 
-function EventsView({ token }: { token: string }) {
+function EventsView({ token, canOperate, csrfToken }: { token: string; canOperate: boolean; csrfToken?: string }) {
   const [query, setQuery] = useState('');
   const [cursors, setCursors] = useState<string[]>([]);
   const [page, setPage] = useState<EventPage | null>(null);
@@ -200,14 +200,25 @@ function EventsView({ token }: { token: string }) {
           {!selected ? <div className="empty detail-empty"><img src="/favicon.svg" alt="" width="48" height="48"/>
             <h2>Inspect an event</h2><p>Select a stored event to view its payload and delivery history.</p></div>
             : detailError ? <p role="alert" className="empty">{detailError}</p>
-              : detail ? <EventDetails key={selected} detail={detail} token={token} refresh={refresh}/>
+              : detail ? <EventDetails key={selected} detail={detail} token={token} refresh={refresh} canOperate={canOperate} {...(csrfToken ? { csrfToken } : {})}/>
                 : <p role="status" className="empty">Loading details…</p>}
         </section>
       </div>
     </main>;
 }
 
-function Console({ token, disconnect }: { token: string; disconnect: () => void }) {
+function Console({ token, disconnect, canOperate, csrfToken }: {
+  token: string; disconnect: () => void | Promise<void>; canOperate: boolean; csrfToken?: string;
+}) {
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  async function endSession() {
+    setSigningOut(true);
+    setSignOutError('');
+    try { await disconnect(); } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
+    } finally { setSigningOut(false); }
+  }
   const [screen, setScreen] = useState(location.hash === '#formats' ? 'formats' : 'events');
   useEffect(() => {
     const read = () => setScreen(location.hash === '#formats' ? 'formats' : 'events');
@@ -218,14 +229,52 @@ function Console({ token, disconnect }: { token: string; disconnect: () => void 
     <aside className="rail"><Brand/><nav aria-label="Workspace">
       <a href="#events" aria-current={screen === 'events' ? 'page' : undefined}>Events</a>
       <a href="#formats" aria-current={screen === 'formats' ? 'page' : undefined}>Format history</a>
-    </nav><button className="quiet" onClick={disconnect}>Disconnect</button></aside>
-    {screen === 'formats' ? <FormatHistory token={token}/> : <EventsView token={token}/>}
+    </nav>
+      <small>{canOperate ? 'Operator access' : 'Viewer access'}</small>
+      <button className="quiet" disabled={signingOut} onClick={() => void endSession()}>{csrfToken ? 'Sign out' : 'Disconnect'}</button>
+      {signOutError && <p role="alert" className="muted">{signOutError}</p>}
+    </aside>
+    {screen === 'formats' ? <FormatHistory token={token} canOperate={canOperate} {...(csrfToken ? { csrfToken } : {})}/>
+      : <EventsView token={token} canOperate={canOperate} {...(csrfToken ? { csrfToken } : {})}/>}
   </div>;
 }
 
+type AuthSession = { mode: 'token' } | { mode: 'oidc'; authenticated: false } |
+  { mode: 'oidc'; authenticated: true; role: 'viewer' | 'operator'; csrfToken: string };
+
 function App() {
-  const [token, setToken] = useState('');
-  return token ? <Console token={token} disconnect={() => setToken('')}/> : <Credentials connect={setToken}/>;
+  const [credentials, setCredentials] = useState<{ token: string; canOperate: boolean }>();
+  const [session, setSession] = useState<AuthSession>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/auth/session', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not connect to the workspace.');
+        const result = await response.json() as AuthSession;
+        if (!controller.signal.aborted) setSession(result);
+      }).catch((failure: Error) => { if (!controller.signal.aborted) setError(failure.message); });
+    return () => controller.abort();
+  }, []);
+  if (!session) return <main className="connect"><Brand/><div className="connect-panel">
+    {error ? <><p role="alert">{error}</p><button onClick={() => location.reload()}>Retry</button></>
+      : <p role="status">Connecting to workspace...</p>}</div></main>;
+  if (session.mode === 'token') return credentials
+    ? <Console {...credentials} disconnect={() => setCredentials(undefined)}/>
+    : <Credentials connect={(token, canOperate) => setCredentials({ token, canOperate })}/>;
+  if (!session.authenticated) return <main className="connect"><Brand/><div className="connect-panel">
+    <h1>Sign in to HookLarder.</h1><p className="muted">Use your configured identity provider to access the workspace.</p>
+    {new URLSearchParams(location.search).get('auth') === 'failed' && <p role="alert">Sign-in failed. Try again.</p>}
+    <a href="/auth/login" className="primary oidc-link">Sign in</a>
+  </div></main>;
+  const signOut = async () => {
+    const response = await fetch('/auth/logout', {
+      method: 'POST', headers: { 'X-CSRF-Token': session.csrfToken }, credentials: 'same-origin', cache: 'no-store',
+    });
+    if (!response.ok) throw new Error('Could not sign out.');
+    setSession({ mode: 'oidc', authenticated: false });
+  };
+  return <Console token="" csrfToken={session.csrfToken} canOperate={session.role === 'operator'} disconnect={signOut}/>;
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);

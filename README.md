@@ -157,6 +157,24 @@ checks and rate limits, noncached HTML and API responses, and immutable content-
 Format history displays observations against their original baseline versions, side-by-side structural differences,
 recent alert samples, and version-checked approve/reset actions.
 
+### OIDC sign-in
+
+For production browser sign-in, configure an HTTPS `HOOKLARDER_WEB_ORIGIN` and register its
+`/auth/callback` URL with an OIDC provider. Set `HOOKLARDER_OIDC_ISSUER`, `HOOKLARDER_OIDC_CLIENT_ID`
+and `HOOKLARDER_OIDC_CLIENT_SECRET`. The client uses authorization code flow with PKCE and signed ID tokens.
+Set `HOOKLARDER_OIDC_SCOPE` if your provider requires an additional role scope (default `openid`).
+The top-level ID-token claim `roles` (configurable with `HOOKLARDER_OIDC_ROLE_CLAIM`) must include
+`viewer` or `operator`. Token endpoint authentication defaults to `client_secret_basic`; set
+`HOOKLARDER_OIDC_CLIENT_AUTH=client_secret_post` if your provider requires it.
+
+Generate a separate base64 32-byte `HOOKLARDER_SESSION_KEY`. Set `HOOKLARDER_WEB_OPERATOR_TOKEN` to the
+API operator token and `HOOKLARDER_WEB_VIEWER_TOKEN` to the distinct API viewer token. These credentials are
+server-side only. Viewers can inspect events and format history. Operators can also replay and approve/reset
+baselines. Encrypted HttpOnly Secure session cookies expire after at most 30 minutes and mutations require
+a session-bound CSRF token and matching Origin. Sign-out clears the local session cookie. A copied cookie
+remains valid until its short expiry; rotate the session key to invalidate all sessions. When OIDC is
+unconfigured, the local console uses in-memory bearer authentication.
+
 ### Event details
 
 `GET /api/events/<event-id>` returns event metadata, redacted JSON payload (when available),
