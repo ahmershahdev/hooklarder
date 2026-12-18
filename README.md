@@ -24,7 +24,8 @@ The courier delivers stored webhooks through NATS JetStream with bounded retries
 The authenticated API can replay an individual stored event. Docker Compose runs the receive, store, deliver
 and replay services locally. The pure schema package infers and merges JSON shapes, including optional and nullable
 fields and heterogeneous arrays, and classifies structural changes as compatible or breaking.
-Automatic format-change detection is under development.
+The API observes JSON events and maintains a versioned baseline for each source and event type.
+Format-change alerts are under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -94,6 +95,19 @@ To stop the stack while keeping its data, run `docker compose down`.
 
 The isolated recovery test environment generates its own credentials and exercises delivery and replay
 while restarting every service. Run it with `npm run test:compose`.
+
+### Format baselines
+
+The API scans stored events and learns a baseline for each source and event type. It uses provider event
+headers or a JSON `type` field and records non-JSON events as uninspectable.
+
+- `GET /api/baselines` lists baselines; `GET /api/baselines/<id>` returns a shape.
+- `GET /api/baselines/<id>/observations` lists observations; append an event ID to retrieve its shape.
+- `POST /api/baselines/<id>/approve/<event-id>` approves an observed shape.
+- `POST /api/baselines/<id>/reset` lets a newly received event establish the next baseline.
+
+Approve and reset require the current version in the `If-Match` header (for example, `"1"`) and no request body.
+A stale version returns a conflict. All endpoints require the API bearer token.
 
 ## Stack
 

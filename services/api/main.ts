@@ -1,5 +1,7 @@
 import { MongoClient } from 'mongodb';
 import { parsePort } from '../../packages/config/port.js';
+import { BaselineStore } from '../../packages/storage/baselines.js';
+import { runSchemaScan } from './schema-scan.js';
 import { DeliveryStore } from '../../packages/storage/deliveries.js';
 import { createApi } from './app.js';
 
@@ -9,12 +11,23 @@ if (!uri || !token) throw new Error('MONGODB_URI and HOOKLARDER_API_TOKEN are re
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
 try {
   await client.connect();
-  const store = new DeliveryStore(client.db(process.env.MONGODB_DATABASE ?? 'hooklarder'));
-  const app = await createApi(store, token);
-  const stop = async () => { await app.close(); await client.close(); };
+  const database = client.db(process.env.MONGODB_DATABASE ?? 'hooklarder');
+  const store = new DeliveryStore(database);
+  const baselines = new BaselineStore(database);
+  await baselines.initialize();
+  const app = await createApi(store, token, undefined, baselines);
+  await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
+
+  const shutdown = new AbortController();
+  const scanner = runSchemaScan(baselines, shutdown.signal);
+  const stop = async () => {
+    shutdown.abort();
+    await app.close();
+    await scanner;
+    await client.close();
+  };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
-  await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
 } catch (error) {
   await client.close();
   throw error;

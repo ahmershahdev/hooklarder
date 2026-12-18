@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { RequestHandler } from 'express';
+import { BadRequestException } from '@nestjs/common';
+import type { Request, RequestHandler } from 'express';
 
 const windowMs = 60_000;
 
@@ -43,4 +44,17 @@ export function apiSecurity(token: string, requestsPerMinute = 120): RequestHand
     }
     next();
   };
+}
+
+export function parseEventId(value: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    throw new BadRequestException('Invalid event identifier');
+  }
+  return value.toLowerCase();
+}
+
+export function assertNoBody(request: Request): void {
+  if (request.headers['transfer-encoding'] || Number(request.headers['content-length'] ?? 0) !== 0) {
+    throw new BadRequestException('This request does not accept a body');
+  }
 }
