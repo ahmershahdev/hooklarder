@@ -273,6 +273,7 @@ Preserve the encryption key when backing up stored events.
 
 The [Helm chart](charts/hooklarder/README.md) deploys the four services using existing MongoDB and NATS JetStream
 instances and Kubernetes Secrets. It supports private ClusterIP services, optional TLS ingress and OIDC.
+Install KEDA to enable courier autoscaling based on the JetStream consumer's queue depth.
 
 ## Stack
 

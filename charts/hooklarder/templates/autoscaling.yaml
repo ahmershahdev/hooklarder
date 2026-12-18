@@ -1,0 +1,26 @@
+{{- if .Values.autoscaling.enabled }}
+{{- if gt (int .Values.autoscaling.minReplicas) (int .Values.autoscaling.maxReplicas) }}
+{{- fail "autoscaling.minReplicas must not exceed maxReplicas" }}
+{{- end }}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ .Release.Name }}-courier
+  labels:
+    {{- include "hooklarder.labels" (dict "root" . "component" "courier") | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ .Release.Name }}-courier
+  pollingInterval: {{ .Values.autoscaling.pollingInterval }}
+  minReplicaCount: {{ .Values.autoscaling.minReplicas }}
+  maxReplicaCount: {{ .Values.autoscaling.maxReplicas }}
+  triggers:
+    - type: nats-jetstream
+      metadata:
+        natsServerMonitoringEndpoint: {{ .Values.autoscaling.monitoringEndpoint | quote }}
+        account: {{ .Values.autoscaling.account | quote }}
+        stream: HOOKLARDER_DELIVERIES
+        consumer: courier
+        lagThreshold: {{ .Values.autoscaling.lagThreshold | quote }}
+        useHttps: {{ .Values.autoscaling.useHttps | quote }}
+{{- end }}

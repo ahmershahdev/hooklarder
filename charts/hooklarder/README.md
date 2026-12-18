@@ -33,3 +33,12 @@ For TLS ingress, provision a TLS Secret and an ingress controller, set `ingress.
 `ingress.tlsSecret`, and `publicOrigin` matching the HTTPS origin. The ingress directs `/hooks` to intake and the
 other paths to the web service, including authenticated API requests. All containers use a non-root user, restricted
 privileges, resource requests and limits, and a read-only root filesystem. No Kubernetes API access is required.
+
+To autoscale couriers, install [KEDA](https://keda.sh/docs/2.21/deploy/) in the cluster and enable the NATS server's
+private JetStream monitoring endpoint. Set `autoscaling.enabled=true` and `autoscaling.monitoringEndpoint` to a
+host and port reachable from KEDA (for example `nats.messaging.svc.cluster.local:8222`). Set `autoscaling.useHttps`
+when the endpoint uses HTTPS, and configure `autoscaling.account` if your stream belongs to a custom NATS account.
+The scaler targets the pending work for stream `HOOKLARDER_DELIVERIES`, consumer `courier`. The minimum is one replica
+because at least one courier must continuously publish stored MongoDB events to JetStream. Set `autoscaling.lagThreshold`
+to the desired queue depth per replica and `autoscaling.maxReplicas` between 1 and 32. Kubernetes manages the replica
+count while autoscaling is enabled.

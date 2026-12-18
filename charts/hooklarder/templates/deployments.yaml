@@ -10,7 +10,9 @@ metadata:
   labels:
     {{- include "hooklarder.labels" (dict "root" $root "component" $component) | nindent 4 }}
 spec:
+  {{- if not (and (eq $component "courier") $root.Values.autoscaling.enabled) }}
   replicas: {{ $count }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "hooklarder.labels" (dict "root" $root "component" $component) | nindent 6 }}
