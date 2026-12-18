@@ -1,6 +1,8 @@
 import type { Db, Filter, Document } from 'mongodb';
 import type { Delivery, DeliveryStatus } from './deliveries.js';
 import { parseEventBody, type StoredEvent } from './events.js';
+import { parsePointer } from '../config/pointer.js';
+import { PolicyStore, redactsPath } from './policies.js';
 import { getEventType } from './baselines.js';
 
 export interface EventCursor { receivedAt: Date; id: string }
@@ -44,12 +46,7 @@ export function decodeCursor(value: string): EventCursor {
   return { receivedAt, id: parsed[1] };
 }
 
-export function parsePointer(pointer: string): string[] {
-  if (!pointer.startsWith('/') || pointer.length > 512 || /~(?![01])/.test(pointer)) {
-    throw new Error('Invalid JSON pointer');
-  }
-  return pointer.slice(1).split('/').map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'));
-}
+export { parsePointer };
 
 function fieldValue(payload: unknown, path: string[]): unknown {
   let value = payload;
@@ -87,6 +84,7 @@ export class EventSearch {
       : { 'latest.0.status': filters.status } });
     pipeline.push({ $limit: 501 });
 
+    const policies = filters.field ? await new PolicyStore(this.database).list() : undefined;
     const events: EventSummary[] = [];
     let last: EventCursor | undefined;
     let scanned = 0;
@@ -102,7 +100,8 @@ export class EventSearch {
       try { payload = parseEventBody(event, this.key); } catch { payload = undefined; }
       const eventType = getEventType(event, payload);
       if (filters.eventType && filters.eventType !== eventType) continue;
-      if (filters.field && fieldValue(payload, filters.field) !== filters.value) continue;
+      if (filters.field && (redactsPath(policies?.get(event.source), filters.field) ||
+          fieldValue(payload, filters.field) !== filters.value)) continue;
       const latest = event.latest[0];
       events.push({
         id: event._id, source: event.source, eventType, receivedAt: event.receivedAt,

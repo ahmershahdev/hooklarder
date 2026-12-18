@@ -142,6 +142,14 @@ Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicate
 and `duplicate: true` after recording the dropped request. The original event remains immutable.
 `GET /api/duplicates` lists dropped deliveries and their reason.
 
+### Source redaction
+
+Set `redactFields` in each source configuration to a list of JSON pointers (for example
+`["/customer/password", "/payment/card"]`). This masks overlapping alert samples and prevents searching their values.
+Restart intake to update policy;
+existing alerts are checked against the current policy at read time. Original bytes remain encrypted
+and available for delivery until retention expires.
+
 ### Payload encryption
 
 Set the same base64-encoded 32-byte `HOOKLARDER_ENCRYPTION_KEY` for intake, courier and API.

@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PolicyStore } from './policies.js';
 import { AlertStore } from './alerts.js';
 import { BaselineStore } from './baselines.js';
 import type { StoredEvent } from './events.js';
@@ -24,7 +25,7 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
   });
 
   beforeEach(async () => {
-    for (const collection of ['events', 'schemaBaselines', 'schemaObservations', 'schemaInspections']) {
+    for (const collection of ['events', 'schemaBaselines', 'schemaObservations', 'schemaInspections', 'sourcePolicies']) {
       await db.collection(collection).deleteMany({});
     }
   });
@@ -73,6 +74,18 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
     expect(await encrypted.list()).toMatchObject([{
       first: { changes: [{ beforeSample: { json: '1' }, afterSample: { json: '"fixture"' } }] },
     }]);
+  });
+
+  it('masks existing alert samples immediately after a policy change', async () => {
+    await observe({ id: 1 }, 1);
+    await observe({ id: 'secret' }, 2);
+    await alerts.scan();
+    await new PolicyStore(db).sync(new Map([['fixture', {
+      provider: 'generic', secret: 'fixture', redactFields: ['/id'],
+    }]]));
+    expect(await alerts.list()).toMatchObject([{ first: {
+      changes: [{ beforeSample: { available: false }, afterSample: { available: false } }],
+    } }]);
   });
 
   it('picks a newly observed type within heterogeneous array elements', async () => {

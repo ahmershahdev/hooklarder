@@ -1,3 +1,5 @@
+import { parsePointer } from './pointer.js';
+
 export type Provider = 'github' | 'generic' | 'stripe' | 'shopify' | 'standard';
 
 export interface SourceConfig {
@@ -6,6 +8,7 @@ export interface SourceConfig {
   previousSecrets?: string[];
   target?: string;
   allowPrivate?: boolean;
+  redactFields?: string[];
 }
 
 export function loadSources(value: string | undefined): ReadonlyMap<string, SourceConfig> {
@@ -50,6 +53,14 @@ export function loadSources(value: string | undefined): ReadonlyMap<string, Sour
     if (source.allowPrivate !== undefined) {
       if (typeof source.allowPrivate !== 'boolean') throw new Error('allowPrivate must be boolean');
       config.allowPrivate = source.allowPrivate;
+    }
+    if (source.redactFields !== undefined) {
+      if (!Array.isArray(source.redactFields) || source.redactFields.length > 100 ||
+          source.redactFields.some((field) => typeof field !== 'string')) {
+        throw new Error('Invalid redaction fields');
+      }
+      for (const field of source.redactFields) parsePointer(field);
+      config.redactFields = source.redactFields;
     }
     sources.set(id, config);
   }
