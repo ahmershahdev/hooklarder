@@ -12,7 +12,7 @@ Target: 2027-10-24. A GitHub webhook is stored, delivered, and replayed with the
 - [x] GitHub and generic HMAC signature checks on the raw body
 - [x] Delivery through NATS JetStream with backoff and a dead-letter list
 - [x] Replay one event through the API
-- [ ] Docker Compose setup and a test that kills each service mid-delivery
+- [x] Docker Compose setup and a test that kills each service mid-delivery
 
 ## M2 Format change detection
 

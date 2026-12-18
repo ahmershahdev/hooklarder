@@ -1,0 +1,83 @@
+x-app: &app
+  image: ${HOOKLARDER_IMAGE:-hooklarder:local}
+  build: .
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+
+x-mongo: &mongo-env
+  MONGODB_URI: mongodb://hooklarder:${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}@mongo:27017/hooklarder
+
+services:
+  mongo:
+    image: mongo:8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: hooklarder-admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ADMIN_PASSWORD:?Set MONGO_ADMIN_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}
+    volumes:
+      - mongo:/data/db
+      - ./docker/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  nats:
+    image: nats:2.15.4-alpine@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222", "--user", "hooklarder", "--pass", "${NATS_PASSWORD:?Set NATS_PASSWORD}"]
+    volumes:
+      - nats:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  intake:
+    <<: *app
+    command: ["node", "dist/services/intake/main.js"]
+    environment:
+      <<: *mongo-env
+      HOOKLARDER_SOURCES: ${HOOKLARDER_SOURCES:?Set HOOKLARDER_SOURCES}
+    ports:
+      - "127.0.0.1:${INTAKE_HOST_PORT:-3001}:3001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  courier:
+    <<: *app
+    command: ["node", "dist/services/courier/main.js"]
+    environment:
+      <<: *mongo-env
+      HOOKLARDER_SOURCES: ${HOOKLARDER_SOURCES:?Set HOOKLARDER_SOURCES}
+      NATS_URL: nats://hooklarder:${NATS_PASSWORD:?Set NATS_PASSWORD}@nats:4222
+    depends_on:
+      mongo:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["node", "dist/services/api/main.js"]
+    environment:
+      <<: *mongo-env
+      HOOKLARDER_API_TOKEN: ${HOOKLARDER_API_TOKEN:?Set HOOKLARDER_API_TOKEN}
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-3002}:3002"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo:
+  nats:

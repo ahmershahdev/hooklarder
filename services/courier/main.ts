@@ -3,6 +3,7 @@ import { MongoClient } from 'mongodb';
 import { loadSources } from '../../packages/config/sources.js';
 import { DeliveryStore } from '../../packages/storage/deliveries.js';
 import { runCourier } from './queue.js';
+import { connectionOptions } from './connection.js';
 
 const mongoUri = process.env.MONGODB_URI;
 const natsUrl = process.env.NATS_URL;
@@ -15,7 +16,7 @@ process.once('SIGINT', () => shutdown.abort());
 process.once('SIGTERM', () => shutdown.abort());
 try {
   await client.connect();
-  const connection = await connect({ servers: natsUrl, maxReconnectAttempts: -1 });
+  const connection = await connect(connectionOptions(natsUrl));
   try {
     const store = new DeliveryStore(client.db(process.env.MONGODB_DATABASE ?? 'hooklarder'));
     await runCourier(connection, store, sources, shutdown.signal);
