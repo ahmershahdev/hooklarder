@@ -73,6 +73,7 @@ services:
     environment:
       <<: *mongo-env
       HOOKLARDER_API_TOKEN: ${HOOKLARDER_API_TOKEN:?Set HOOKLARDER_API_TOKEN}
+      HOOKLARDER_VIEWER_TOKEN: ${HOOKLARDER_VIEWER_TOKEN:-}
     ports:
       - "127.0.0.1:${API_HOST_PORT:-3002}:3002"
     depends_on:

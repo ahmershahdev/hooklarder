@@ -27,7 +27,7 @@ try {
   await alerts.initialize();
   const bulk = new BulkStore(database, key);
   await bulk.initialize();
-  const app = await createApi(store, token, undefined, baselines, alerts, new EventSearch(database, key), bulk, new MongoEventStore(client, database.databaseName));
+  const app = await createApi(store, token, undefined, baselines, alerts, new EventSearch(database, key), bulk, new MongoEventStore(client, database.databaseName), process.env.HOOKLARDER_VIEWER_TOKEN || undefined);
   await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
 
   const shutdown = new AbortController();

@@ -56,6 +56,20 @@ describe('replay API', () => {
     expect((await post(url)).status).toBe(503);
   });
 
+  it('allows viewer reads and rejects mutations at the API authorization boundary', async () => {
+    const viewer = randomBytes(32).toString('base64url');
+    const replay = vi.fn().mockResolvedValue('delivery');
+    app = await createApi({ replay }, token, 120, undefined, undefined,
+      { list: vi.fn().mockResolvedValue({ events: [] }), detail: vi.fn() }, undefined, undefined, viewer);
+    await app.listen(0, '127.0.0.1');
+    const url = (await app.getUrl()) + '/api/events';
+    const headers = { authorization: 'Bearer ' + viewer };
+    expect((await fetch(url, { headers })).status).toBe(200);
+    expect((await fetch(url + '/' + eventId + '/replay', { method: 'POST', headers })).status).toBe(403);
+    expect(replay).not.toHaveBeenCalled();
+    expect((await post(url + '/' + eventId + '/replay')).status).toBe(202);
+  });
+
   it('limits repeated requests and includes a retry time', async () => {
     const replay = vi.fn().mockResolvedValue('delivery');
     const url = await start(replay, 1);

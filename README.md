@@ -160,7 +160,9 @@ recent alert samples, and version-checked approve/reset actions.
 ### Event details
 
 `GET /api/events/<event-id>` returns event metadata, redacted JSON payload (when available),
-and up to 100 recent deliveries with attempt history. It requires the API bearer token.
+and up to 100 recent deliveries with attempt history. It requires an API bearer token.
+Optionally set a separate `HOOKLARDER_VIEWER_TOKEN` for read-only API access.
+The API token remains an operator credential.
 
 ### Destination protection
 
