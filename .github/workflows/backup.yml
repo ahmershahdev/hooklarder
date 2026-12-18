@@ -1,0 +1,42 @@
+name: Backup and restore
+
+on:
+  pull_request:
+    paths: &backup-paths
+      - '.github/workflows/backup.yml'
+      - 'scripts/backup-e2e.mjs'
+      - 'scripts/compose-fixture.mjs'
+      - 'docs/backup-restore.md'
+      - 'compose.yaml'
+      - 'Dockerfile'
+      - 'package*.json'
+      - 'packages/storage/**'
+      - 'services/intake/**'
+      - 'services/api/**'
+      - 'services/courier/**'
+      - 'tests/fixtures/handler.mjs'
+  push:
+    branches: [main]
+    paths: *backup-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run test:backup
