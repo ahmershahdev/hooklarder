@@ -1,0 +1,142 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo
+spec:
+  selector:
+    matchLabels: {test-dependency: mongo}
+  template:
+    metadata:
+      labels: {test-dependency: mongo}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mongo
+          image: mongo:8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+          command: [mongod, --bind_ip_all, --dbpath, /data/db]
+          ports: [{containerPort: 27017}]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 128Mi}
+            limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 1Gi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            tcpSocket: {port: 27017}
+          volumeMounts:
+            - {name: data, mountPath: /data/db}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {sizeLimit: 1Gi}
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+spec:
+  selector: {test-dependency: mongo}
+  ports: [{port: 27017, targetPort: 27017}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats
+spec:
+  selector:
+    matchLabels: {test-dependency: nats}
+  template:
+    metadata:
+      labels: {test-dependency: nats}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: nats
+          image: nats:2.15.4-alpine@sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
+          command: [nats-server, -js, -sd, /data, -m, "8222"]
+          ports: [{containerPort: 4222}, {containerPort: 8222}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 256Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8222}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+spec:
+  selector: {test-dependency: nats}
+  ports:
+    - {name: client, port: 4222, targetPort: 4222}
+    - {name: monitor, port: 8222, targetPort: 8222}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: handler
+spec:
+  selector:
+    matchLabels: {test-dependency: handler}
+  template:
+    metadata:
+      labels: {test-dependency: handler}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: handler
+          image: hooklarder:helm-ci
+          imagePullPolicy: Never
+          command: [node, /fixture/handler.mjs]
+          ports: [{containerPort: 3000}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 32Mi}
+            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 128Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            tcpSocket: {port: 3000}
+          volumeMounts:
+            - {name: fixture, mountPath: /fixture, readOnly: true}
+      volumes:
+        - name: fixture
+          configMap: {name: handler}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: handler
+spec:
+  selector: {test-dependency: handler}
+  ports: [{port: 3000, targetPort: 3000}]

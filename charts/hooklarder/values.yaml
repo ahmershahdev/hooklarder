@@ -11,6 +11,16 @@ replicas:
   api: 1
   web: 1
 
+autoscaling:
+  enabled: false
+  monitoringEndpoint: ""
+  account: $G
+  minReplicas: 1
+  maxReplicas: 8
+  lagThreshold: 10
+  pollingInterval: 10
+  useHttps: false
+
 database: hooklarder
 publicOrigin: http://localhost:3000
 
