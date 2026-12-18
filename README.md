@@ -23,7 +23,8 @@ GitHub and generic SHA-256 HMAC signatures are verified before intake stores any
 The courier delivers stored webhooks through NATS JetStream with bounded retries and a dead-letter list.
 The authenticated API can replay an individual stored event. Docker Compose runs the receive, store, deliver
 and replay services locally. The pure schema package infers and merges JSON shapes, including optional and nullable
-fields and heterogeneous arrays. Automatic format-change detection is under development.
+fields and heterogeneous arrays, and classifies structural changes as compatible or breaking.
+Automatic format-change detection is under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |

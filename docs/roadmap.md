@@ -19,7 +19,7 @@ Target: 2027-10-24. A GitHub webhook is stored, delivered, and replayed with the
 Target: 2027-11-07. Know about a changed payload before the handler breaks.
 
 - [x] Infer the shape of an event type, with optional, nullable and array fields
-- [ ] Compare shapes and classify changes as compatible or breaking
+- [x] Compare shapes and classify changes as compatible or breaking
 - [ ] Baseline per source and event type, with approve and reset
 - [ ] Alerts that show the changed field with a before and after sample
 - [ ] Accuracy tests on recorded provider payloads with known changes
