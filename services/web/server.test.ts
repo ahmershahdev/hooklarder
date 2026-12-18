@@ -30,6 +30,7 @@ beforeEach(async () => {
   await writeFile(join(directory, 'app/index.html'), '<script nonce="' + noncePlaceholder + '"></script>');
   await writeFile(join(directory, 'index.html'), '<h1>HookLarder</h1>');
   await writeFile(join(directory, 'docs/index.html'), '<h1>Documentation</h1>');
+  await writeFile(join(directory, '404.html'), '<h1>Lost your way?</h1>');
   await writeFile(join(directory, 'robots.txt'), 'Disallow: /app');
   await writeFile(join(directory, 'assets/app-fixture.js'), 'export {};');
   backend = createServer((request, response) => {
@@ -40,6 +41,14 @@ beforeEach(async () => {
   });
   web = createWebServer({ directory, apiOrigin: await listen(backend), publicOrigin, requestsPerMinute: 2 });
   url = await listen(web);
+});
+
+it('returns a branded 404 with a nonindexable HTML response', async () => {
+  const missing = await fetch(url + '/missing');
+  expect(missing.status).toBe(404);
+  expect(missing.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  expect(missing.headers.get('content-type')).toContain('text/html');
+  expect(await missing.text()).toContain('Lost your way?');
 });
 
 afterEach(async () => {

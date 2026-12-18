@@ -12,7 +12,10 @@ const tokenSession: Connect.NextHandleFunction = (_request, response) => {
   response.end('{"mode":"token"}');
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const publicSite = mode === 'public-site';
+  return {
+  base: publicSite ? '/hooklarder/' : '/',
   plugins: [{
     name: 'local-token-session',
     configureServer(server) { server.middlewares.use('/auth/session', tokenSession); },
@@ -24,16 +27,18 @@ export default defineConfig({
       this.emitFile({ type: 'asset', fileName: 'geist-license.txt', source: readFileSync(license) });
     },
   }],
-  html: { cspNonce: '__HOOKLARDER_NONCE__' },
+  ...(publicSite ? {} : { html: { cspNonce: '__HOOKLARDER_NONCE__' } }),
   ...(proxy ? { server: { proxy }, preview: { proxy } } : {}),
   root: fileURLToPath(new URL('.', import.meta.url)),
   build: {
     rolldownOptions: { input: {
       home: fileURLToPath(new URL('./index.html', import.meta.url)),
       docs: fileURLToPath(new URL('./docs/index.html', import.meta.url)),
-      console: fileURLToPath(new URL('./app/index.html', import.meta.url)),
+      ...(publicSite ? {} : { console: fileURLToPath(new URL('./app/index.html', import.meta.url)) }),
+      notFound: fileURLToPath(new URL('./404.html', import.meta.url)),
     } },
-    outDir: fileURLToPath(new URL('../../dist/services/web/client', import.meta.url)),
+    outDir: fileURLToPath(new URL(publicSite ? '../../dist/public-site' : '../../dist/services/web/client', import.meta.url)),
     emptyOutDir: true,
   },
+  };
 });

@@ -136,7 +136,12 @@ export function createWebServer(options: WebOptions) {
       }
       if (request.method !== 'GET' && request.method !== 'HEAD') return fail(response, 405, 'Method not allowed');
       const filename = route(url.pathname);
-      if (!filename) return fail(response, 404, 'Page not found');
+      if (!filename) {
+        const body = (await readFile(join(options.directory, '404.html'), 'utf8')).replaceAll(noncePlaceholder, nonce);
+        response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        response.writeHead(404, { 'Content-Type': types.html }).end(request.method === 'HEAD' ? undefined : body);
+        return;
+      }
       let body = await readFile(join(options.directory, filename));
       const extension = filename.split('.').at(-1)!;
       if (extension === 'html') {

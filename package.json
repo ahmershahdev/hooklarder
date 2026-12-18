@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc -p tsconfig.build.json && vite build --config services/web/vite.config.ts",
+    "build:site": "vite build --config services/web/vite.config.ts --mode public-site && node scripts/public-site.mjs",
     "start:intake": "node dist/services/intake/main.js",
     "start:courier": "node dist/services/courier/main.js",
     "dead-letters": "node dist/services/courier/dead-letters.js",
