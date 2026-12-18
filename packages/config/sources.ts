@@ -1,6 +1,9 @@
+export type Provider = 'github' | 'generic' | 'stripe' | 'shopify' | 'standard';
+
 export interface SourceConfig {
-  provider: 'github' | 'generic';
+  provider: Provider;
   secret: string;
+  previousSecrets?: string[];
   target?: string;
   allowPrivate?: boolean;
 }
@@ -19,11 +22,21 @@ export function loadSources(value: string | undefined): ReadonlyMap<string, Sour
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || !isRecord(source)) {
       throw new Error('Invalid source identifier or configuration');
     }
-    if ((source.provider !== 'github' && source.provider !== 'generic') ||
+    if (!isProvider(source.provider) ||
         typeof source.secret !== 'string' || source.secret.length === 0) {
       throw new Error('Source requires a supported provider and signing secret');
     }
     const config: SourceConfig = { provider: source.provider, secret: source.secret };
+    if (source.previousSecrets !== undefined) {
+      if (!Array.isArray(source.previousSecrets) || source.previousSecrets.length > 5 ||
+          source.previousSecrets.some((secret) => typeof secret !== 'string' || !secret)) {
+        throw new Error('Invalid previous signing secrets');
+      }
+      config.previousSecrets = source.previousSecrets;
+    }
+    if (config.provider === 'standard' && [config.secret, ...(config.previousSecrets ?? [])].some(
+      (secret) => !validStandardSecret(secret),
+    )) throw new Error('Standard Webhooks signing secrets must use whsec_ base64 encoding');
     if (source.target !== undefined) {
       if (typeof source.target !== 'string' || !URL.canParse(source.target)) {
         throw new Error('Destination must be a valid URL');
@@ -45,4 +58,16 @@ export function loadSources(value: string | undefined): ReadonlyMap<string, Sour
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isProvider(value: unknown): value is Provider {
+  return value === 'github' || value === 'generic' || value === 'stripe' ||
+    value === 'shopify' || value === 'standard';
+}
+
+export function validStandardSecret(value: string): boolean {
+  if (!value.startsWith('whsec_')) return false;
+  const encoded = value.slice(6);
+  const bytes = Buffer.from(encoded, 'base64');
+  return bytes.length >= 24 && bytes.length <= 64 && bytes.toString('base64') === encoded;
 }

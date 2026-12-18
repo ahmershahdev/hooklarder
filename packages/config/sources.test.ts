@@ -19,6 +19,21 @@ describe('loadSources', () => {
     expect(source.get('example')).toMatchObject({ target: 'https://example.test/', allowPrivate: false });
   });
 
+  it('validates new provider configurations and retiring secrets', () => {
+    const encoded = 'whsec_' + Buffer.alloc(32, 8).toString('base64');
+    const sources = loadSources(JSON.stringify({
+      stripe: { provider: 'stripe', secret: 'fixture', previousSecrets: ['old-fixture'] },
+      shopify: { provider: 'shopify', secret: 'fixture' },
+      standard: { provider: 'standard', secret: encoded },
+    }));
+    expect(sources.get('stripe')?.previousSecrets).toEqual(['old-fixture']);
+    expect(sources.get('shopify')?.provider).toBe('shopify');
+    expect(sources.get('standard')?.provider).toBe('standard');
+    expect(() => loadSources(JSON.stringify({ bad: { provider: 'standard', secret: 'invalid' } }))).toThrow();
+    expect(() => loadSources(JSON.stringify({ bad: { provider: 'stripe', secret: 'fixture', previousSecrets: [0] } })))
+      .toThrow();
+  });
+
   it.each([undefined, '', 'not json', 'null', '[]', '{"bad id":{}}',
     '{"example":{"provider":"invalid","secret":"x"}}',
     '{"example":{"provider":"github","secret":""}}',

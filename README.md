@@ -19,7 +19,7 @@ the first sign of a format change is still a broken handler.
 ## Status
 
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
-GitHub and generic SHA-256 HMAC signatures are verified before intake stores any data.
+GitHub, generic, Stripe, Shopify and Standard Webhooks v1 HMAC signatures are verified before intake stores any data.
 The courier delivers stored webhooks through NATS JetStream with bounded retries and a dead-letter list.
 The authenticated API can replay an individual stored event. Docker Compose runs the receive, store, deliver
 and replay services locally. The pure schema package infers and merges JSON shapes, including optional and nullable
@@ -59,6 +59,11 @@ and set `HOOKLARDER_SOURCES` to a JSON object mapping source identifiers to prov
   "custom": { "provider": "generic", "secret": "<signing-secret>" }
 }
 ```
+
+The supported provider values also include `stripe`, `shopify` and `standard` (Standard Webhooks v1 HMAC).
+Stripe and Standard Webhooks timestamp signatures must be within five minutes of the server clock.
+For rotation, set the new `secret` and include up to five retiring keys in `previousSecrets`.
+Standard Webhooks keys must be base64 encoded with the `whsec_` prefix.
 
 Run `npm run build` and `npm run start:intake`. Set `INTAKE_PORT` to change the default port (3001).
 Send POST requests to `/hooks/<source>`. The endpoint accepts up to 1 MiB of uncompressed data. GitHub uses
