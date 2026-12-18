@@ -289,6 +289,11 @@ cosign verify ghcr.io/ahmershahdev/hooklarder@sha256:<digest> \
 
 Retrieve the digest and a platform-specific SBOM with `docker buildx imagetools inspect`.
 
+The [verified candidate build](https://github.com/ahmershahdev/hooklarder/actions/runs/50325457827) published and
+verified both architecture SBOMs, the source revision and the Sigstore signature for the digest
+`sha256:6b0c3ed186ea09319950c20233312b963baaeaa99fd33311a56b8457dbf77619`.
+If the GitHub Container Registry package is private, configure registry authentication or chart `imagePullSecrets`.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,
