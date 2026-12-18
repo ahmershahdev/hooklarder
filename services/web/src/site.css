@@ -10,7 +10,7 @@ body { margin: 0; }
 h1, h2 { user-select: none; letter-spacing: -.055em; font-weight: 600; }
 h1, h2, h3, p { margin: 0; }
 a { text-decoration: none; color: inherit; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .skip { position: absolute; left: 1rem; top: -100px; background: var(--accent); color: #152217; padding: 12px; z-index: 10; }
 .skip:focus { top: 1rem; }
 .site-header, footer { max-width: 1460px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(24px, 5vw, 76px); }
@@ -63,7 +63,8 @@ footer .brand { color: #eaf0e9; font-size: 1rem; }
 .docs section { border-top: 1px solid var(--line); padding-top: 29px; margin-top: 34px; }
 .docs h2 { font-size: clamp(1.4rem, 4vw, 2rem); margin-bottom: 14px; }
 .docs section p { color: var(--muted); line-height: 1.7; margin: 0 0 16px; }
-.docs pre { background: #0b140f; border: 1px solid var(--line); padding: 18px; border-radius: 8px; color: #d5e6d2; overflow: auto; line-height: 1.6; }
+.docs p .text-link { text-decoration: underline; }
+.docs pre { background: #0b140f; border: 1px solid var(--line); padding: 18px; border-radius: 8px; color: #d5e6d2; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .docs code { font-family: ui-monospace, monospace; font-size: .86em; overflow-wrap: anywhere; }
 @media(max-width: 1000px) { .hero { grid-template-columns: 1fr; max-width: 720px; }.archive { max-width: 600px; }.deploy { margin-inline: 24px; } }
 @media(max-width: 600px) { .site-header { flex-wrap: wrap; padding: 16px 20px; gap: 10px; }.site-header .brand { font-size: 1rem; }.site-header nav { gap: 14px; font-size: .8rem; }.site-header .button { padding: 9px 12px; }.hero { padding-top: 55px; }.hero h1 { font-size: clamp(3.5rem, 15vw, 5rem); }.workflow-grid { grid-template-columns: 1fr; }.workflow-grid article + article { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }.deploy { align-items: flex-start; flex-direction: column; }.archive { padding: 16px; }.change-types { font-size: .7rem; gap: 4px; }footer { flex-wrap: wrap; } }

@@ -24,10 +24,13 @@
     "preview:web": "vite preview --config services/web/vite.config.ts",
     "start:web": "node dist/services/web/main.js",
     "forward": "node dist/services/courier/forward-main.js",
-    "replay:set": "node dist/services/courier/replay-set-main.js"
+    "replay:set": "node dist/services/courier/replay-set-main.js",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "typescript": "6.0.3",
