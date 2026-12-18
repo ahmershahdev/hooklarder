@@ -4,8 +4,8 @@
   <h1>HookLarder</h1>
   <p>Keep incoming webhooks, detect format changes, and replay on demand.</p>
   <p>
-    <a href="https://ahmershahdev.github.io/hooklarder/">Website</a> ·
-    <a href="https://ahmershahdev.github.io/hooklarder/docs/">Installation</a> ·
+    <a href="https://hooklarder.ahmershah.dev/">Website</a> ·
+    <a href="https://hooklarder.ahmershah.dev/docs/">Installation</a> ·
     <a href="https://github.com/ahmershahdev/hooklarder/releases/latest">Release</a> ·
     <a href="https://github.com/ahmershahdev/hooklarder/wiki">Wiki</a>
   </p>
@@ -33,7 +33,7 @@ cp .env.example .env
 ```
 
 Set distinct passwords and API credentials, an encryption key, and your source definitions in `.env` using the
-[installation guide](https://ahmershahdev.github.io/hooklarder/docs/).
+[installation guide](https://hooklarder.ahmershah.dev/docs/).
 Start the stack with `docker compose up -d --build`.
 Access your console at `http://localhost:3000/app/`. For Kubernetes, see the [Helm chart](charts/hooklarder/README.md).
 
@@ -265,7 +265,7 @@ and `duplicate: true` after recording the dropped request. The original event re
 
 ### Web console
 
-The [public landing page and installation guide](https://ahmershahdev.github.io/hooklarder/) are hosted on GitHub Pages.
+The [public landing page and installation guide](https://hooklarder.ahmershah.dev/) are hosted on GitHub Pages.
 Self-hosted installations also serve them at `/` and `/docs/`.
 Public pages include structured data, sitemap and crawler instructions.
 The Pages workflow reads the configured public URL and adapts asset paths, navigation and canonical metadata to it.
@@ -454,7 +454,7 @@ See the [changelog](CHANGELOG.md) and [security policy](SECURITY.md).
 
 The versioned [Helm repository index](charts/repository/index.yaml) and
 [Tekton task catalog](tekton/hooklarder-replay/README.md) are registered with
-[Artifact Hub](https://artifacthub.io).
+[Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=hooklarder).
 The Helm repository URL is
 `https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository`.
 The Git-versioned Tekton tasks repository URL is `https://github.com/ahmershahdev/hooklarder/tekton`.
