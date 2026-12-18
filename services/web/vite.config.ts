@@ -5,6 +5,7 @@ const upstream = process.env.API_INTERNAL_URL;
 const proxy = upstream ? { '/api': { target: upstream, changeOrigin: true } } : undefined;
 
 export default defineConfig({
+  html: { cspNonce: '__HOOKLARDER_NONCE__' },
   ...(proxy ? { server: { proxy }, preview: { proxy } } : {}),
   root: fileURLToPath(new URL('.', import.meta.url)),
   build: {

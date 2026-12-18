@@ -1,0 +1,75 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer, type Server } from 'node:http';
+import { once } from 'node:events';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { createWebServer, noncePlaceholder } from './server.js';
+
+let directory: string;
+let backend: Server;
+let web: Server;
+let url: string;
+const calls: { path?: string; authorization?: string }[] = [];
+const publicOrigin = 'https://hooklarder.example.test';
+
+async function listen(server: Server) {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('No listener');
+  return 'http://127.0.0.1:' + address.port;
+}
+
+beforeEach(async () => {
+  calls.length = 0;
+  directory = await mkdtemp(join(tmpdir(), 'hooklarder-web-'));
+  await mkdir(join(directory, 'assets'));
+  await writeFile(join(directory, 'index.html'), '<script nonce="' + noncePlaceholder + '"></script>');
+  await writeFile(join(directory, 'assets/app-fixture.js'), 'export {};');
+  backend = createServer((request, response) => {
+    calls.push({ ...(request.url ? { path: request.url } : {}),
+      ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}) });
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+  });
+  web = createWebServer({ directory, apiOrigin: await listen(backend), publicOrigin, requestsPerMinute: 2 });
+  url = await listen(web);
+});
+
+afterEach(async () => {
+  for (const server of [web, backend]) {
+    server?.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+  await rm(directory, { recursive: true, force: true });
+});
+
+it('uses unique response nonces and immutable caching only on hashed assets', async () => {
+  const first = await fetch(url + '/app');
+  const second = await fetch(url + '/app');
+  const nonce = first.headers.get('content-security-policy')?.match(/'nonce-([^']+)'/)?.[1];
+  expect(nonce).toBeTruthy();
+  expect(await first.text()).toContain('nonce="' + nonce + '"');
+  expect(second.headers.get('content-security-policy')).not.toBe(first.headers.get('content-security-policy'));
+  expect(first.headers.get('cache-control')).toBe('no-store');
+  expect(first.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  const asset = await fetch(url + '/assets/app-fixture.js');
+  expect(asset.headers.get('cache-control')).toContain('immutable');
+  expect((await fetch(url + '/assets/%2e%2e/package.json')).status).toBe(404);
+});
+
+it('proxies same-origin requests without caching, rejecting cross-origin changes and rate limiting', async () => {
+  const path = '/api/events/id/replay';
+  const rejected = await fetch(url + path, { method: 'POST', headers: { origin: 'https://other.example.test' } });
+  expect(rejected.status).toBe(403);
+  expect(calls).toEqual([]);
+  const accepted = await fetch(url + path, { method: 'POST', headers: {
+    origin: publicOrigin, authorization: 'Bearer fixture',
+  } });
+  expect(accepted.status).toBe(200);
+  expect(accepted.headers.get('cache-control')).toBe('no-store');
+  expect(calls).toEqual([{ path, authorization: 'Bearer fixture' }]);
+  const limited = await fetch(url + '/api/events');
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get('retry-after')).toBeTruthy();
+});
