@@ -60,7 +60,7 @@ jobs:
       - run: docker build -t hooklarder:helm-ci .
       - run: kind load docker-image hooklarder:helm-ci --name hooklarder-helm
       - run: |
-          curl --fail --location --silent --show-error https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml -o /tmp/keda.yaml
+          curl --fail --location --proto '=https' --proto-redir '=https' --silent --show-error https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml -o /tmp/keda.yaml
           echo '92f869dfbc7f028cdde5f976dc6d3851d746783c47c2f8f68d8ff689f97c89e0  /tmp/keda.yaml' | sha256sum --check
           kubectl apply --server-side -f /tmp/keda.yaml
           kubectl wait --for=condition=Established crd/scaledobjects.keda.sh --timeout=120s

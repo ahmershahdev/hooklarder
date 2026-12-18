@@ -54,17 +54,17 @@ wait_for() {
 web=http://127.0.0.1:31000
 handler=http://127.0.0.1:31003
 intake=http://127.0.0.1:31001
-wait_for curl -fsS -o /dev/null "$web/"
-wait_for curl -fsS -o /dev/null "$handler/received"
-intake_ready() { [[ $(curl -s -o /dev/null -w '%{http_code}' "$intake/hooks/test") == 404 ]]; }
+wait_for curl --max-time 10 -fsS -o /dev/null "$web/"
+wait_for curl --max-time 10 -fsS -o /dev/null "$handler/received"
+intake_ready() { [[ $(curl --max-time 10 -s -o /dev/null -w '%{http_code}' "$intake/hooks/test") == 404 ]]; }
 wait_for intake_ready
-wait_for curl -fsS -o /dev/null -H "Authorization: Bearer $token" "$web/api/events?limit=1"
-curl -fsS -X POST "$handler/hold"
+wait_for curl --max-time 10 -fsS -o /dev/null -H "Authorization: Bearer $token" "$web/api/events?limit=1"
+curl --max-time 10 -fsS -X POST "$handler/hold"
 
 for i in $(seq 1 40); do
   body=$(printf '{"type":"payment.succeeded","id":"%s","amount":4200}' "$i")
   signature=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$signing_key" -r | awk '{print $1}')
-  curl -fsS -o /dev/null -X POST "$intake/hooks/test" \
+  curl --max-time 10 -fsS -o /dev/null -X POST "$intake/hooks/test" \
     -H "X-HookLarder-Signature: sha256=$signature" -H "Content-Type: application/json" --data-binary "$body"
 done
 
@@ -75,9 +75,9 @@ scaled() {
 }
 wait_for scaled
 echo 'Courier scaled to at least two ready replicas from queued events'
-curl -fsS -X POST "$handler/release"
+curl --max-time 10 -fsS -X POST "$handler/release"
 delivered() {
-  curl -fsS -H "Authorization: Bearer $token" "$web/api/events?source=test&status=delivered&limit=100" |
+  curl --max-time 10 -fsS -H "Authorization: Bearer $token" "$web/api/events?source=test&status=delivered&limit=100" |
     jq -e '.events | length == 40' >/dev/null
 }
 wait_for delivered
