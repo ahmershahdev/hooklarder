@@ -1,0 +1,9 @@
+{
+  "name": "@hooklarder/storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mongodb": "7.10.1"
+  }
+}

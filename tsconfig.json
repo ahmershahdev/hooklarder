@@ -12,7 +12,9 @@
       "node"
     ],
     "rootDir": ".",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
   },
   "include": [
     "services/**/*.ts",

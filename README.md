@@ -18,7 +18,8 @@ the first sign of a format change is still a broken handler.
 
 ## Status
 
-The workspace and CI are in place. Webhook services are still under development. The features above describe the goal.
+The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
+Signature verification and delivery are under development. The other features above describe the goal.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -40,6 +41,12 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+### Intake
+
+Set `MONGODB_URI` to your database connection string, optionally set `MONGODB_DATABASE` (default `hooklarder`),
+then run `npm run build` and `npm run start:intake`. Set `INTAKE_PORT` to change the default port (3001).
+Send POST requests to `/hooks/<source>`. The endpoint accepts up to 1 MiB of uncompressed data.
 
 ## Stack
 
