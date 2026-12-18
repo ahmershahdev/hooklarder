@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
 import type { StoredEvent } from './events.js';
 
@@ -66,6 +66,21 @@ export class DeliveryStore {
         },
       }, { upsert: true });
     }
+  }
+
+  async replay(eventId: string, key?: string): Promise<string | null> {
+    if (!await this.events.findOne({ _id: eventId }, { projection: { _id: 1 } })) return null;
+    const id = key ? 'replay-' + createHash('sha256').update(eventId).update(':').update(key).digest('hex') : randomUUID();
+    await this.deliveries.updateOne({ _id: id }, {
+      $setOnInsert: {
+        eventId,
+        createdAt: new Date(),
+        status: 'queued',
+        attempts: 0,
+        history: [],
+      },
+    }, { upsert: true });
+    return id;
   }
 
   async pending(limit = 100): Promise<Delivery[]> {
