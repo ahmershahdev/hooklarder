@@ -29,6 +29,8 @@ The API requires a configured bearer token. Endpoints:
 - POST /api/bulk-replays/preview: create a preview of matching retained events.
 - GET /api/bulk-replays or /api/bulk-replays/{id}: read replay jobs and progress.
 - POST /api/bulk-replays/{id}/start, /pause, /resume: controlled replay scheduling.
+- POST /api/bulk-replays/{id}/run: start an idempotent new run from a saved event set.
+- GET /api/bulk-replays/{id}/result: track actual delivery outcomes and handler errors.
 
 Open the web console to inspect events and queue a replay. Format history compares observed shapes side by side, displays recent alert samples and supports baseline approval or reset. Optional OIDC sign-in uses a configured HTTPS issuer and signed ID tokens with viewer/operator roles, short-lived encrypted browser sessions and CSRF protection. The local forwarding command accepts an operator API token, a loopback port and an event ID or search filters. Credentials and retained data are private. Delivery blocks private and metadata addresses by default and does not follow redirects.
 

@@ -31,6 +31,10 @@ export type Outcome = Omit<Attempt, 'number' | 'completedAt'> & {
   nextAttemptAt?: Date;
 };
 
+export function replayDeliveryId(eventId: string, key: string): string {
+  return 'replay-' + createHash('sha256').update(eventId).update(':').update(key).digest('hex');
+}
+
 export class DeliveryStore {
   readonly deliveries: Collection<Delivery>;
   readonly events: Collection<StoredEvent>;
@@ -72,10 +76,11 @@ export class DeliveryStore {
   }
 
   async replay(eventId: string, key?: string): Promise<string | null> {
+    const id = key ? replayDeliveryId(eventId, key) : randomUUID();
+    if (key && await this.deliveries.findOne({ _id: id, eventId }, { projection: { _id: 1 } })) return id;
     const event = await this.events.findOne({ _id: eventId, expiredAt: { $exists: false } },
       { projection: { source: 1, receivedAt: 1 } });
     if (!event || payloadExpired(event, await new PolicyStore(this.database).get(event.source))) return null;
-    const id = key ? 'replay-' + createHash('sha256').update(eventId).update(':').update(key).digest('hex') : randomUUID();
     await this.deliveries.updateOne({ _id: id }, {
       $setOnInsert: {
         eventId,

@@ -69,6 +69,14 @@ describe.skipIf(!uri)('MongoDB delivery outbox', () => {
       history: [{ number: 1, statusCode: 503 }, { number: 2, error: 'Network error' }],
     }]);
   });
+  it('keeps an existing idempotent replay available after payload expiry', async () => {
+    const id = await store.replay(eventId, 'previous-run');
+    await store.events.updateOne({ _id: eventId }, { $set: { expiredAt: new Date() } });
+    expect(await store.replay(eventId, 'previous-run')).toBe(id);
+    expect(await store.replay(eventId, 'new-run')).toBeNull();
+    expect(await store.deliveries.countDocuments()).toBe(1);
+  });
+
   it('creates new replay deliveries without modifying the original event', async () => {
     const before = await store.events.findOne({ _id: eventId });
     await store.enqueueOriginals();

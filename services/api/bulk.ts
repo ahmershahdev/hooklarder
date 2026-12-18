@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Controller, Get, HttpCode, Inject, NotFoundException,
+import { BadRequestException, ConflictException, Controller, Get, Headers, HttpCode, Inject, NotFoundException,
   Param, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import type { BulkStore, BulkStatus } from '../../packages/storage/bulk.js';
@@ -7,7 +7,7 @@ import { parseEventFilters } from './search.js';
 import { assertNoBody, parseEventId } from './security.js';
 
 export const BULK = Symbol('BulkStore');
-export type BulkPort = Pick<BulkStore, 'preview' | 'get' | 'list' | 'transition'>;
+export type BulkPort = Pick<BulkStore, 'preview' | 'get' | 'list' | 'transition' | 'runSaved' | 'result'>;
 
 @Controller('api/bulk-replays')
 export class BulkController {
@@ -22,6 +22,25 @@ export class BulkController {
   async detail(@Param('id') id: string) {
     const job = await this.store.get(parseEventId(id));
     if (!job) throw new NotFoundException('Bulk replay not found');
+    return job;
+  }
+
+  @Get(':id/result')
+  async result(@Param('id') id: string) {
+    const result = await this.store.result(parseEventId(id));
+    if (!result) throw new NotFoundException('Bulk replay not found');
+    return result;
+  }
+
+  @Post(':id/run')
+  @HttpCode(202)
+  async run(@Param('id') id: string, @Headers('idempotency-key') key: unknown, @Req() request: Request) {
+    assertNoBody(request);
+    if (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(key)) {
+      throw new BadRequestException('A valid idempotency key is required');
+    }
+    const job = await this.store.runSaved(parseEventId(id), key);
+    if (!job) throw new NotFoundException('Saved set not found');
     return job;
   }
 

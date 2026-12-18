@@ -55,6 +55,28 @@ describe.skipIf(!uri)('MongoDB bulk replay jobs', () => {
     expect(await deliveries.deliveries.countDocuments()).toBe(2);
   });
 
+  it('creates idempotent independent runs and tracks exact delivery outcomes', async () => {
+    const saved = await bulk.preview({ source: 'example' }, 1);
+    const [first, second] = await Promise.all([bulk.runSaved(saved.id, 'task-1'), bulk.runSaved(saved.id, 'task-1')]);
+    expect(first?.id).toBe(second?.id);
+    expect(first?.id).not.toBe(saved.id);
+    await bulk.tick();
+    expect(await bulk.result(first!.id)).toMatchObject({ scheduled: 1, pending: 1 });
+    const delivery = (await deliveries.deliveries.findOne({}))!;
+    const claim = (await deliveries.claim(delivery._id, new Date()))!;
+    await deliveries.finish(claim, { status: 'retrying', statusCode: 503, nextAttemptAt: new Date() });
+    const retry = (await deliveries.claim(delivery._id, new Date()))!;
+    await deliveries.finish(retry, { status: 'delivered', statusCode: 204 });
+    await bulk.tick(new Date(Date.now() + 2000));
+    const next = (await deliveries.deliveries.findOne({ _id: { $ne: delivery._id } }))!;
+    const nextClaim = (await deliveries.claim(next._id, new Date()))!;
+    await deliveries.finish(nextClaim, { status: 'dead', statusCode: 500 });
+    expect(await bulk.result(first!.id)).toMatchObject({ status: 'completed', delivered: 1, dead: 1, pending: 0, handlerErrors: 2 });
+    const rerun = await bulk.runSaved(saved.id, 'task-2');
+    expect(rerun?.id).not.toBe(first?.id);
+    expect(await bulk.get(saved.id)).toMatchObject({ status: 'preview', scheduled: 0 });
+  });
+
   it('skips an event removed after preview and completes without changing stored events', async () => {
     const preview = await bulk.preview({ source: 'example' }, 1);
     await db.collection<StoredEvent>('events').deleteOne({ _id: preview.sample[0]! });
