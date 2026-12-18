@@ -65,6 +65,22 @@ describe.skipIf(!uri)('MongoDB event search', () => {
     expect((await search.list({ field: ['payment', 'amount'], value: 42 })).events).toHaveLength(1);
   });
 
+  it('returns redacted payload details and the delivery timeline without internal lease data', async () => {
+    const policies = new PolicyStore(db);
+    await policies.sync(new Map([['payments', {
+      provider: 'generic', secret: 'fixture', redactFields: ['/payment/amount'],
+    }]]));
+    const detail = await search.detail(first);
+    expect(detail).toMatchObject({
+      id: first, eventType: 'paid', status: 'delivered',
+      payload: { kind: 'json', value: { type: 'paid', payment: { amount: '[redacted]' } } },
+      deliveries: [{ id: first, status: 'delivered', history: [{ statusCode: 204, number: 1 }] }],
+    });
+    expect(detail?.deliveries[0]).not.toHaveProperty('leaseToken');
+    expect(await search.detail(randomUUID())).toBeNull();
+    await policies.sync(new Map([['payments', { provider: 'generic', secret: 'fixture' }]]));
+  });
+
   it('paginates deterministically without repeating events', async () => {
     const page = await search.list({}, 1);
     expect(page.events[0]?.id).toBe(first);

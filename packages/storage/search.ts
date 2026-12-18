@@ -3,7 +3,7 @@ import type { Delivery, DeliveryStatus } from './deliveries.js';
 import { parseEventBody, type StoredEvent } from './events.js';
 import { parsePointer } from '../config/pointer.js';
 import { payloadExpired } from './retention.js';
-import { PolicyStore, redactsPath } from './policies.js';
+import { PolicyStore, redactPayload, redactsPath } from './policies.js';
 import { getEventType } from './baselines.js';
 
 export interface EventCursor { receivedAt: Date; id: string }
@@ -29,6 +29,20 @@ export interface EventSummary {
   attempts: number;
   deliveryId?: string;
   bodyBytes: number;
+}
+
+export interface DeliveryTimeline {
+  id: string;
+  createdAt: Date;
+  status: DeliveryStatus;
+  attempts: number;
+  history: Delivery['history'];
+  nextAttemptAt?: Date;
+}
+
+export interface EventDetail extends EventSummary {
+  payload: { kind: 'json'; value: unknown } | { kind: 'unavailable' };
+  deliveries: DeliveryTimeline[];
 }
 
 export interface EventPage { events: EventSummary[]; nextCursor?: string }
@@ -59,10 +73,38 @@ function fieldValue(payload: unknown, path: string[]): unknown {
   return value;
 }
 
+function summarizeEvent(event: StoredEvent, eventType: string, latest?: Pick<Delivery, '_id' | 'status' | 'attempts'>): EventSummary {
+  return {
+    id: event._id, source: event.source, eventType, receivedAt: event.receivedAt,
+    status: latest?.status ?? 'queued', attempts: latest?.attempts ?? 0,
+    ...(latest ? { deliveryId: latest._id } : {}), bodyBytes: event.body.value().byteLength,
+  };
+}
+
 type SearchEvent = StoredEvent & { latest: Pick<Delivery, '_id' | 'status' | 'attempts'>[] };
 
 export class EventSearch {
   constructor(private readonly database: Db, private readonly key?: Buffer) {}
+
+  async detail(id: string): Promise<EventDetail | null> {
+    const event = await this.database.collection<StoredEvent>('events').findOne({ _id: id, expiredAt: { $exists: false } });
+    if (!event) return null;
+    const policy = await new PolicyStore(this.database).get(event.source);
+    if (payloadExpired(event, policy)) return null;
+    let value: unknown;
+    try { value = parseEventBody(event, this.key); } catch { value = undefined; }
+    const deliveries = await this.database.collection<Delivery>('deliveries')
+      .find({ eventId: id }).sort({ createdAt: -1, _id: -1 }).limit(100).toArray();
+    return {
+      ...summarizeEvent(event, getEventType(event, value), deliveries[0]),
+      payload: value === undefined ? { kind: 'unavailable' } : { kind: 'json', value: redactPayload(value, policy) },
+      deliveries: deliveries.map((delivery) => ({
+        id: delivery._id, createdAt: delivery.createdAt, status: delivery.status,
+        attempts: delivery.attempts, history: delivery.history,
+        ...(delivery.nextAttemptAt ? { nextAttemptAt: delivery.nextAttemptAt } : {}),
+      })),
+    };
+  }
 
   async list(filters: EventFilters, limit = 50): Promise<EventPage> {
     const match: Filter<StoredEvent> = { expiredAt: { $exists: false } };
@@ -105,12 +147,7 @@ export class EventSearch {
       if (filters.eventType && filters.eventType !== eventType) continue;
       if (filters.field && (redactsPath(policy, filters.field) ||
           fieldValue(payload, filters.field) !== filters.value)) continue;
-      const latest = event.latest[0];
-      events.push({
-        id: event._id, source: event.source, eventType, receivedAt: event.receivedAt,
-        status: latest?.status ?? 'queued', attempts: latest?.attempts ?? 0,
-        ...(latest ? { deliveryId: latest._id } : {}), bodyBytes: event.body.value().byteLength,
-      });
+      events.push(summarizeEvent(event, eventType, event.latest[0]));
     }
     return { events };
   }

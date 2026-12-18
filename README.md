@@ -142,6 +142,11 @@ Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicate
 and `duplicate: true` after recording the dropped request. The original event remains immutable.
 `GET /api/duplicates` lists dropped deliveries and their reason.
 
+### Event details
+
+`GET /api/events/<event-id>` returns event metadata, redacted JSON payload (when available),
+and up to 100 recent deliveries with attempt history. It requires the API bearer token.
+
 ### Destination protection
 
 Courier accepts only HTTP and HTTPS destinations. It resolves and checks every returned
