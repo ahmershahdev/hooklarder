@@ -29,7 +29,7 @@ Target: 2027-11-07. Know about a changed payload before the handler breaks.
 Target: 2027-11-21. Recover from a bad day in minutes.
 
 - [x] Stripe, Shopify and Standard Webhooks signature checks, with secret rotation
-- [ ] Search by source, type, time, status and payload field
+- [x] Search by source, type, time, status and payload field
 - [ ] Bulk replay with a preview, rate limit, pause and resume
 - [ ] Duplicate detection with a clear record of what was dropped
 - [ ] Redaction, retention and encryption of stored payloads

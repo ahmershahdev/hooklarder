@@ -58,7 +58,7 @@ function validEventType(value: unknown): value is string {
   return typeof value === 'string' && /^[\p{L}\p{N}_.:/-]{1,128}$/u.test(value);
 }
 
-function eventType(event: StoredEvent, payload: unknown): string {
+export function getEventType(event: StoredEvent, payload: unknown): string {
   for (const header of ['x-github-event', 'x-shopify-topic', 'x-hooklarder-event-type']) {
     for (let index = 0; index < event.rawHeaders.length; index += 2) {
       const value = event.rawHeaders[index + 1];
@@ -114,12 +114,12 @@ export class BaselineStore {
       if (Buffer.byteLength(shape) > 6 * 1024 * 1024) throw new RangeError('Shape exceeds storage limit');
     } catch {
       await this.observations.updateOne({ _id: event._id }, { $setOnInsert: {
-        source: event.source, eventType: eventType(event, undefined), receivedAt: event.receivedAt,
+        source: event.source, eventType: getEventType(event, undefined), receivedAt: event.receivedAt,
         status: 'uninspectable',
       } }, { upsert: true });
       return;
     }
-    const type = eventType(event, payload);
+    const type = getEventType(event, payload);
     const baselineId = createHash('sha256').update(JSON.stringify([event.source, type])).digest('hex');
     const baseline = await this.ensureBaseline(baselineId, event, type, shape);
     const before = baseline.shape && baseline.eventId ? { eventId: baseline.eventId, shape: baseline.shape } : undefined;

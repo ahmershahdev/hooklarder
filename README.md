@@ -120,6 +120,13 @@ A stale version returns a conflict. All endpoints require the API bearer token.
 field paths and before-and-after samples. Observations that merely omit an allowed optional field or
 variant do not create alerts. A maximum of 200 changed fields is included per alert.
 
+### Event search
+
+`GET /api/events` accepts optional `source`, `type`, `from`, `to`, `status`, `field` and `value` filters.
+Use ISO timestamps and a JSON pointer for `field`, such as `/data/object/amount`. The paired `value`
+may be a JSON scalar or a string. Results include the latest delivery status, event type, and body size.
+Use `limit` (up to 100) and the returned `nextCursor` to page through events.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,
