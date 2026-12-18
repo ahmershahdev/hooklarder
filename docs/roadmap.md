@@ -39,7 +39,7 @@ Target: 2027-11-21. Recover from a bad day in minutes.
 
 Target: 2027-12-05. Daily use by developers and by pipelines.
 
-- [ ] Event list and detail with payload view and delivery timeline
+- [x] Event list and detail with payload view and delivery timeline
 - [ ] Format history page with differences side by side
 - [ ] OIDC sign-in with viewer and operator roles
 - [ ] Command that forwards events to a local port

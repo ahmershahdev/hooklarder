@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /api/
+Disallow: /auth/
+Sitemap: https://hooklarder.ahmershah.dev/sitemap.xml
