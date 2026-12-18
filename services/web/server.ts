@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
+import type { AuthGateway } from './auth.js';
 import { pipeline } from 'node:stream/promises';
 
 export const noncePlaceholder = '__HOOKLARDER_NONCE__';
@@ -11,6 +12,7 @@ interface WebOptions {
   apiOrigin: string;
   publicOrigin: string;
   requestsPerMinute?: number;
+  auth?: AuthGateway;
 }
 
 const types: Record<string, string> = {
@@ -65,14 +67,16 @@ function proxyRateLimit(requestsPerMinute: number) {
   };
 }
 
-async function proxy(request: IncomingMessage, response: ServerResponse, path: string, apiOrigin: string, publicOrigin: string) {
+async function proxy(request: IncomingMessage, response: ServerResponse, path: string, apiOrigin: string, publicOrigin: string, authorization?: string) {
   if (request.method !== 'GET' && request.method !== 'POST') return fail(response, 405, 'Method not allowed');
   if (request.method === 'POST' && request.headers.origin !== publicOrigin) return fail(response, 403, 'Invalid request origin');
   if (request.headers['transfer-encoding'] || Number(request.headers['content-length'] ?? 0) !== 0) {
     return fail(response, 400, 'Request body is not supported');
   }
   const headers = new Headers();
-  for (const name of ['authorization', 'idempotency-key', 'if-match']) {
+  const credential = authorization ?? request.headers.authorization;
+  if (typeof credential === 'string') headers.set('authorization', credential);
+  for (const name of ['idempotency-key', 'if-match']) {
     const value = request.headers[name];
     if (typeof value === 'string') headers.set(name, value);
   }
@@ -80,7 +84,7 @@ async function proxy(request: IncomingMessage, response: ServerResponse, path: s
   const result = await fetch(new URL(path, apiOrigin), {
     method: request.method, headers, redirect: 'manual', signal,
   });
-  for (const name of ['content-type', 'retry-after', 'www-authenticate']) {
+  for (const name of ['content-type', 'retry-after', 'www-authenticate', 'x-hooklarder-role']) {
     const value = result.headers.get(name);
     if (value) response.setHeader(name, value);
   }
@@ -110,9 +114,24 @@ export function createWebServer(options: WebOptions) {
     if (publicOrigin.startsWith('https:')) response.setHeader('Strict-Transport-Security', 'max-age=31536000');
     try {
       const url = new URL(request.url ?? '/', publicOrigin);
+      if (url.pathname.startsWith('/auth/')) {
+        response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        if (!rateLimit(request, response)) return;
+        if (request.headers['transfer-encoding'] || Number(request.headers['content-length'] ?? 0) !== 0) {
+          return fail(response, 400, 'Request body is not supported');
+        }
+        if (options.auth) await options.auth.handle(request, response, url);
+        else if (request.method === 'GET' && url.pathname === '/auth/session') {
+          response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end('{"mode":"token"}');
+        } else fail(response, 404, 'Authentication endpoint not found');
+        return;
+      }
       if (url.pathname.startsWith('/api/')) {
         response.setHeader('X-Robots-Tag', 'noindex, nofollow');
-        if (rateLimit(request, response)) await proxy(request, response, url.pathname + url.search, apiOrigin, publicOrigin);
+        if (!rateLimit(request, response)) return;
+        const access = options.auth?.authorize(request);
+        if (access && 'status' in access) return fail(response, access.status, access.message);
+        await proxy(request, response, url.pathname + url.search, apiOrigin, publicOrigin, access?.authorization);
         return;
       }
       if (request.method !== 'GET' && request.method !== 'HEAD') return fail(response, 405, 'Method not allowed');

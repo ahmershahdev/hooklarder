@@ -64,7 +64,9 @@ describe('replay API', () => {
     await app.listen(0, '127.0.0.1');
     const url = (await app.getUrl()) + '/api/events';
     const headers = { authorization: 'Bearer ' + viewer };
-    expect((await fetch(url, { headers })).status).toBe(200);
+    const read = await fetch(url, { headers });
+    expect(read.status).toBe(200);
+    expect(read.headers.get('x-hooklarder-role')).toBe('viewer');
     expect((await fetch(url + '/' + eventId + '/replay', { method: 'POST', headers })).status).toBe(403);
     expect(replay).not.toHaveBeenCalled();
     expect((await post(url + '/' + eventId + '/replay')).status).toBe(202);
