@@ -1,11 +1,12 @@
-import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { decodeCursor, parsePointer, type EventFilters, type EventSearch, type Scalar } from '../../packages/storage/search.js';
 import type { DeliveryStatus } from '../../packages/storage/deliveries.js';
-import { parseEventId } from './security.js';
+import { assertNoBody, parseEventId } from './security.js';
 import { parseLimit } from './baselines.js';
 
 export const SEARCH = Symbol('EventSearch');
-export type SearchPort = Pick<EventSearch, 'list' | 'detail'>;
+export type SearchPort = Pick<EventSearch, 'list' | 'detail' | 'exportEvent'>;
 
 const keys = new Set(['source', 'type', 'from', 'to', 'status', 'field', 'value', 'cursor', 'limit']);
 const statuses = new Set<DeliveryStatus>(['queued', 'delivering', 'retrying', 'delivered', 'dead']);
@@ -63,6 +64,15 @@ export function parseEventFilters(query: Record<string, unknown>): EventFilters 
 @Controller('api/events')
 export class SearchController {
   constructor(@Inject(SEARCH) private readonly search: SearchPort) {}
+
+  @Post(':id/export')
+  @HttpCode(200)
+  async exportEvent(@Param('id') id: string, @Req() request: Request) {
+    assertNoBody(request);
+    const event = await this.search.exportEvent(parseEventId(id));
+    if (!event) throw new NotFoundException('Event not found');
+    return event;
+  }
 
   @Get(':id')
   async detail(@Param('id') id: string) {

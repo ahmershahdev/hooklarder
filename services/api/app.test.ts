@@ -60,7 +60,7 @@ describe('replay API', () => {
     const viewer = randomBytes(32).toString('base64url');
     const replay = vi.fn().mockResolvedValue('delivery');
     app = await createApi({ replay }, token, 120, undefined, undefined,
-      { list: vi.fn().mockResolvedValue({ events: [] }), detail: vi.fn() }, undefined, undefined, viewer);
+      { list: vi.fn().mockResolvedValue({ events: [] }), detail: vi.fn(), exportEvent: vi.fn() }, undefined, undefined, viewer);
     await app.listen(0, '127.0.0.1');
     const url = (await app.getUrl()) + '/api/events';
     const headers = { authorization: 'Bearer ' + viewer };

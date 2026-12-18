@@ -1,9 +1,11 @@
 import type { Db, Filter, Document } from 'mongodb';
 import type { Delivery, DeliveryStatus } from './deliveries.js';
+import { forwardableHeaders } from '../config/delivery-headers.js';
+import { readEventBody } from './encryption.js';
 import { parseEventBody, type StoredEvent } from './events.js';
 import { parsePointer } from '../config/pointer.js';
 import { payloadExpired } from './retention.js';
-import { PolicyStore, redactPayload, redactsPath } from './policies.js';
+import { PolicyStore, redactPayload, redactsPath, type SourcePolicy } from './policies.js';
 import { getEventType } from './baselines.js';
 
 export interface EventCursor { receivedAt: Date; id: string }
@@ -38,6 +40,14 @@ export interface DeliveryTimeline {
   attempts: number;
   history: Delivery['history'];
   nextAttemptAt?: Date;
+}
+
+export interface RawEventExport {
+  id: string;
+  source: string;
+  receivedAt: Date;
+  body: string;
+  rawHeaders: string[];
 }
 
 export interface EventDetail extends EventSummary {
@@ -86,11 +96,27 @@ type SearchEvent = StoredEvent & { latest: Pick<Delivery, '_id' | 'status' | 'at
 export class EventSearch {
   constructor(private readonly database: Db, private readonly key?: Buffer) {}
 
-  async detail(id: string): Promise<EventDetail | null> {
+  private async retainedEvent(id: string): Promise<{ event: StoredEvent; policy: SourcePolicy | undefined } | null> {
     const event = await this.database.collection<StoredEvent>('events').findOne({ _id: id, expiredAt: { $exists: false } });
     if (!event) return null;
     const policy = await new PolicyStore(this.database).get(event.source);
-    if (payloadExpired(event, policy)) return null;
+    return payloadExpired(event, policy) ? null : { event, policy };
+  }
+
+  async exportEvent(id: string): Promise<RawEventExport | null> {
+    const retained = await this.retainedEvent(id);
+    if (!retained) return null;
+    const { event } = retained;
+    return {
+      id: event._id, source: event.source, receivedAt: event.receivedAt,
+      body: readEventBody(event, this.key).toString('base64'), rawHeaders: forwardableHeaders(event.rawHeaders),
+    };
+  }
+
+  async detail(id: string): Promise<EventDetail | null> {
+    const retained = await this.retainedEvent(id);
+    if (!retained) return null;
+    const { event, policy } = retained;
     let value: unknown;
     try { value = parseEventBody(event, this.key); } catch { value = undefined; }
     const deliveries = await this.database.collection<Delivery>('deliveries')

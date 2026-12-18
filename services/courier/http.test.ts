@@ -54,7 +54,7 @@ describe('webhook delivery', () => {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('No test server');
     const target = 'http://127.0.0.1:' + address.port;
-    expect(await sendWebhook({ provider: 'github', secret: 'fixture', target, allowPrivate: true }, event, 'delivery-id'))
+    expect(await sendWebhook({ target, allowPrivate: true }, event, 'delivery-id'))
       .toBe(204);
     expect(requests).toEqual([{
       body: Buffer.from([255, 0, 10]), eventId: 'event-id', deliveryId: 'delivery-id',
@@ -73,7 +73,7 @@ describe('webhook delivery', () => {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('No test server');
     const target = 'http://127.0.0.1:' + address.port + '/hook';
-    expect(await sendWebhook({ provider: 'github', secret: 'fixture', target, allowPrivate: true }, event, 'id')).toBe(307);
+    expect(await sendWebhook({ target, allowPrivate: true }, event, 'id')).toBe(307);
     expect(paths).toEqual(['/hook']);
   });
 
@@ -117,7 +117,7 @@ describe('webhook delivery', () => {
 
   it.each(['127.0.0.1', '169.254.169.254', '[::1]', '[::ffff:127.0.0.1]', '168.63.129.16', '100.64.0.1', '0.0.0.0', '[fd00::1]', '[fe80::1]'])(
     'blocks private and metadata address %s by default', async (host) => {
-      await expect(sendWebhook({ provider: 'github', secret: 'fixture', target: 'http://' + host }, event, 'id'))
+      await expect(sendWebhook({ target: 'http://' + host }, event, 'id'))
         .rejects.toThrow('Destination address is blocked');
     },
   );

@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { encryptEvent } from './encryption.js';
 import { PolicyStore } from './policies.js';
 import { DeliveryStore } from './deliveries.js';
 import type { StoredEvent } from './events.js';
@@ -79,6 +80,23 @@ describe.skipIf(!uri)('MongoDB event search', () => {
     expect(detail?.deliveries[0]).not.toHaveProperty('leaseToken');
     expect(await search.detail(randomUUID())).toBeNull();
     await policies.sync(new Map([['payments', { provider: 'generic', secret: 'fixture' }]]));
+  });
+
+  it('exports exact decrypted bytes with only forwardable headers for retained events', async () => {
+    const key = randomBytes(32);
+    const event: StoredEvent = {
+      _id: randomUUID(), source: 'fixture', receivedAt: new Date(), body: new Binary(Buffer.from([255, 0, 10])),
+      rawHeaders: ['Content-Type', 'application/octet-stream', 'Authorization', 'fixture', 'Cookie', 'fixture',
+        'Connection', 'X-Internal', 'X-Internal', 'fixture'],
+    };
+    await db.collection<StoredEvent>('events').insertOne(encryptEvent(event, key));
+    try {
+      const exported = await new EventSearch(db, key).exportEvent(event._id);
+      expect(exported).toMatchObject({ id: event._id, body: Buffer.from(event.body.value()).toString('base64'),
+        rawHeaders: ['Content-Type', 'application/octet-stream'] });
+    } finally {
+      await db.collection<StoredEvent>('events').deleteOne({ _id: event._id });
+    }
   });
 
   it('paginates deterministically without repeating events', async () => {
