@@ -54,5 +54,5 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 - [x] Signed multi-arch images with an SBOM
 - [x] Load test with published throughput, latency and recovery numbers
 - [x] Backup, restore and upgrade guide
-- [ ] kind demo with a provider that changes its format
+- [x] kind demo with a provider that changes its format
 - [ ] Artifact Hub listings and the v1.0.0 release
