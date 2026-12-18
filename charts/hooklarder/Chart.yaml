@@ -1,0 +1,11 @@
+apiVersion: v2
+name: hooklarder
+description: Durable webhook archive, format-change detection and controlled replay
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://hooklarder.ahmershah.dev
+sources:
+  - https://github.com/ahmershahdev/hooklarder
+icon: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/services/web/public/favicon.svg
+keywords: [webhooks, events, replay, jetstream]

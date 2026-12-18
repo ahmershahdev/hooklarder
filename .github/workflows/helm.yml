@@ -1,0 +1,49 @@
+name: Helm
+
+on:
+  pull_request:
+    paths: &helm-paths
+      - '.github/workflows/helm.yml'
+      - 'charts/**'
+  push:
+    branches: [main]
+    paths: *helm-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - run: helm lint --strict charts/hooklarder
+      - run: helm template hooklarder charts/hooklarder > /tmp/hooklarder.yaml
+      - run: >-
+          helm template hooklarder charts/hooklarder --set
+          ingress.enabled=true,ingress.host=hooklarder.example.test,ingress.tlsSecret=hooklarder-tls,publicOrigin=https://hooklarder.example.test,secrets.oidc=hooklarder-oidc
+          > /tmp/hooklarder-oidc.yaml
+      - run: |
+          if helm template hooklarder charts/hooklarder --set replicas.courier=0; then
+            exit 1
+          fi
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: hooklarder-helm
+          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+          kubectl_version: v1.36.4
+          wait: 120s
+      - run: |
+          kubectl apply --dry-run=server -f /tmp/hooklarder.yaml
+          kubectl apply --dry-run=server -f /tmp/hooklarder-oidc.yaml
