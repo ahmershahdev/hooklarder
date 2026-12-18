@@ -14,10 +14,12 @@
     "rootDir": ".",
     "skipLibCheck": true,
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+    "jsx": "react-jsx"
   },
   "include": [
     "services/**/*.ts",
-    "packages/**/*.ts"
+    "packages/**/*.ts",
+    "services/**/*.tsx"
   ]
 }
