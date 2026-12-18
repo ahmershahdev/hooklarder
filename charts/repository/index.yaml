@@ -1,0 +1,38 @@
+apiVersion: v1
+entries:
+  hooklarder:
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
+        - kind: added
+          description: First stable HookLarder release with webhook archiving, format detection and replay.
+      artifacthub.io/images: |
+        - name: hooklarder
+          image: ghcr.io/ahmershahdev/hooklarder:1.0.0
+          platforms: [linux/amd64, linux/arm64]
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: documentation
+          url: https://github.com/ahmershahdev/hooklarder/tree/main/charts/hooklarder
+        - name: support
+          url: https://github.com/ahmershahdev/hooklarder/issues
+    apiVersion: v2
+    appVersion: 1.0.0
+    created: "2026-12-18T21:06:25.9565643+05:00"
+    description: Durable webhook archive, format-change detection and controlled replay
+    digest: 41d985a33607b121c8182e21735e0ab7d00356c47a02ba9ab89cca78c6132304
+    home: https://hooklarder.ahmershah.dev
+    icon: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/services/web/public/favicon.svg
+    keywords:
+    - webhooks
+    - events
+    - replay
+    - jetstream
+    name: hooklarder
+    sources:
+    - https://github.com/ahmershahdev/hooklarder
+    type: application
+    urls:
+    - https://github.com/ahmershahdev/hooklarder/releases/download/v1.0.0/hooklarder-1.0.0.tgz
+    version: 1.0.0
+generated: "2026-12-18T21:06:25.9543683+05:00"

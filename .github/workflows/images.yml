@@ -182,6 +182,16 @@ jobs:
           sbom: true
           provenance: mode=max
           outputs: type=oci,dest=${{ runner.temp }}/hooklarder-${{ steps.metadata.outputs.version }}.oci.tar
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: hooklarder-archive
+          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+          kubectl_version: v1.36.4
+          wait: 120s
+      - env:
+          VERSION: ${{ steps.metadata.outputs.version }}
+        run: bash scripts/verify-image-import.sh "$RUNNER_TEMP/hooklarder-$VERSION.oci.tar" "hooklarder:$VERSION"
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.7
