@@ -20,6 +20,7 @@ LABEL org.opencontainers.image.source="https://github.com/ahmershahdev/hooklarde
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app/package.json ./
+COPY --chown=node:node LICENSE ./LICENSE
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 USER node

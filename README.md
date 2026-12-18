@@ -302,6 +302,8 @@ The [verified candidate build](https://github.com/ahmershahdev/hooklarder/action
 verified both architecture SBOMs, the source revision and the Sigstore signature for the digest
 `sha256:6b0c3ed186ea09319950c20233312b963baaeaa99fd33311a56b8457dbf77619`.
 If the GitHub Container Registry package is private, configure registry authentication or chart `imagePullSecrets`.
+Release builds also produce a multi-architecture OCI archive, a Sigstore verification bundle and checksums for
+installation in environments without registry access.
 
 ## Stack
 
