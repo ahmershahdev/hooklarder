@@ -69,4 +69,16 @@ describe.skipIf(!uri)('MongoDB delivery outbox', () => {
       history: [{ number: 1, statusCode: 503 }, { number: 2, error: 'Network error' }],
     }]);
   });
+  it('creates new replay deliveries without modifying the original event', async () => {
+    const before = await store.events.findOne({ _id: eventId });
+    await store.enqueueOriginals();
+    const [one, two] = await Promise.all([store.replay(eventId, 'key'), store.replay(eventId, 'key')]);
+    expect(one).toBe(two);
+    expect(one).not.toBe(eventId);
+    const another = await store.replay(eventId);
+    expect(another).not.toBe(one);
+    expect(await store.pending()).toHaveLength(3);
+    expect(await store.events.findOne({ _id: eventId })).toEqual(before);
+    expect(await store.replay(randomUUID())).toBeNull();
+  });
 });
