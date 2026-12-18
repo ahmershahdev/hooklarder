@@ -32,6 +32,7 @@ const environment = {
   }),
   INTAKE_HOST_PORT: '0',
   API_HOST_PORT: '0',
+  WEB_HOST_PORT: '0',
 };
 
 function compose(...args) {
@@ -70,6 +71,12 @@ try {
   compose('up', '--no-build', '-d', '--wait');
   const handler = address('handler', '3000');
   const headers = { authorization: 'Bearer ' + token };
+  const web = address('web', '3000');
+  await waitFor(async () => {
+    const result = await fetch(web + '/app');
+    return result.status === 200 && result.headers.get('content-security-policy')?.includes('strict-dynamic');
+  }, 'web CSP readiness');
+  await waitFor(async () => (await fetch(web + '/api/events?limit=1', { headers })).status === 200, 'web API proxy readiness');
   const received = async () => (await fetch(handler + '/received')).json();
 
   for (const service of ['courier', 'intake', 'api', 'nats', 'mongo']) {

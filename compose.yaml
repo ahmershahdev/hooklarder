@@ -79,6 +79,18 @@ services:
       mongo:
         condition: service_healthy
 
+  web:
+    <<: *app
+    command: ["node", "dist/services/web/main.js"]
+    environment:
+      API_INTERNAL_URL: http://api:3002
+      HOOKLARDER_WEB_ORIGIN: ${HOOKLARDER_WEB_ORIGIN:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_started
+
 volumes:
   mongo:
   nats:
