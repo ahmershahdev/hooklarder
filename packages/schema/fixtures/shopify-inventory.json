@@ -1,0 +1,57 @@
+{
+  "before": {
+    "id": "gid://shopify/InventoryShipment/1",
+    "inventory_transfer_id": "gid://shopify/InventoryTransfer/2",
+    "items_added": [
+      {
+        "id": "gid://shopify/InventoryShipmentLineItem/3",
+        "quantity": 8
+      },
+      {
+        "id": "gid://shopify/InventoryShipmentLineItem/4",
+        "quantity": 4
+      }
+    ],
+    "happened_at": "2026-12-01T00:00:00Z"
+  },
+  "after": {
+    "id": "gid://shopify/InventoryShipment/5",
+    "inventory_transfer_id": "gid://shopify/InventoryTransfer/6",
+    "items_added": [
+      {
+        "id": "gid://shopify/InventoryShipmentLineItem/7",
+        "quantity": 3
+      },
+      {
+        "id": "gid://shopify/InventoryShipmentLineItem/8",
+        "quantity": "5"
+      }
+    ],
+    "processed": true
+  },
+  "expected": [
+    {
+      "path": [
+        "happened_at"
+      ],
+      "kind": "removed",
+      "severity": "breaking"
+    },
+    {
+      "path": [
+        "items_added",
+        null,
+        "quantity"
+      ],
+      "kind": "types",
+      "severity": "breaking"
+    },
+    {
+      "path": [
+        "processed"
+      ],
+      "kind": "added",
+      "severity": "compatible"
+    }
+  ]
+}

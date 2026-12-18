@@ -1,0 +1,69 @@
+{
+  "before": {
+    "id": "evt_fixture_1",
+    "object": "event",
+    "created": 1800000000,
+    "type": "payment_intent.succeeded",
+    "livemode": false,
+    "data": {
+      "object": {
+        "id": "pi_fixture_1",
+        "object": "payment_intent",
+        "amount": 1999,
+        "currency": "usd",
+        "status": "succeeded",
+        "metadata": {
+          "reference": "fixture"
+        }
+      }
+    }
+  },
+  "after": {
+    "id": "evt_fixture_2",
+    "object": "event",
+    "created": 1800000001,
+    "type": "payment_intent.succeeded",
+    "livemode": false,
+    "data": {
+      "object": {
+        "id": "pi_fixture_2",
+        "object": "payment_intent",
+        "amount": "1999",
+        "status": "succeeded",
+        "description": null,
+        "metadata": {
+          "reference": "fixture-2"
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "path": [
+        "data",
+        "object",
+        "amount"
+      ],
+      "kind": "types",
+      "severity": "breaking"
+    },
+    {
+      "path": [
+        "data",
+        "object",
+        "currency"
+      ],
+      "kind": "removed",
+      "severity": "breaking"
+    },
+    {
+      "path": [
+        "data",
+        "object",
+        "description"
+      ],
+      "kind": "added",
+      "severity": "compatible"
+    }
+  ]
+}
