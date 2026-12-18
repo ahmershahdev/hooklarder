@@ -108,6 +108,14 @@ export class DeliveryStore {
     return result.modifiedCount === 1;
   }
 
+  async getDelivery(id: string): Promise<Delivery | null> {
+    return this.deliveries.findOne({ _id: id });
+  }
+
+  async getEvent(id: string): Promise<StoredEvent | null> {
+    return this.events.findOne({ _id: id });
+  }
+
   async deadLetters(limit = 100): Promise<Delivery[]> {
     return this.deliveries.find({ status: 'dead' }).sort({ createdAt: -1 }).limit(limit).toArray();
   }

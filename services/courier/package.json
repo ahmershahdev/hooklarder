@@ -2,5 +2,9 @@
   "name": "@hooklarder/courier",
   "version": "0.1.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "ipaddr.js": "2.5.0",
+    "mongodb": "7.10.1"
+  }
 }

@@ -1,6 +1,8 @@
 export interface SourceConfig {
   provider: 'github' | 'generic';
   secret: string;
+  target?: string;
+  allowPrivate?: boolean;
 }
 
 export function loadSources(value: string | undefined): ReadonlyMap<string, SourceConfig> {
@@ -21,7 +23,22 @@ export function loadSources(value: string | undefined): ReadonlyMap<string, Sour
         typeof source.secret !== 'string' || source.secret.length === 0) {
       throw new Error('Source requires a supported provider and signing secret');
     }
-    sources.set(id, { provider: source.provider, secret: source.secret });
+    const config: SourceConfig = { provider: source.provider, secret: source.secret };
+    if (source.target !== undefined) {
+      if (typeof source.target !== 'string' || !URL.canParse(source.target)) {
+        throw new Error('Destination must be a valid URL');
+      }
+      const target = new URL(source.target);
+      if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.hash) {
+        throw new Error('Invalid destination URL');
+      }
+      config.target = target.href;
+    }
+    if (source.allowPrivate !== undefined) {
+      if (typeof source.allowPrivate !== 'boolean') throw new Error('allowPrivate must be boolean');
+      config.allowPrivate = source.allowPrivate;
+    }
+    sources.set(id, config);
   }
   return sources;
 }
