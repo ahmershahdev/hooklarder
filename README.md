@@ -274,6 +274,9 @@ ciphertext to its event ID and source. The original bytes are recovered for repl
 Historical plaintext events and samples are encrypted during service startup.
 Preserve the encryption key when backing up stored events.
 
+See the [backup, restore and upgrade guide](docs/backup-restore.md) and run `npm run test:backup` to rehearse
+restoring both durable stores with fixture events.
+
 ## Kubernetes
 
 The [Helm chart](charts/hooklarder/README.md) deploys the four services using existing MongoDB and NATS JetStream
