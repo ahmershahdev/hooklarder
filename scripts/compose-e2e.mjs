@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { env } from 'node:process';
+import { env, platform } from 'node:process';
 import { log } from 'node:console';
+
+const docker = (platform === 'win32'
+  ? ['C:/Program Files/Docker/Docker/resources/bin/docker.exe']
+  : ['/usr/bin/docker', '/usr/local/bin/docker', '/opt/homebrew/bin/docker']).find(existsSync);
+if (!docker) throw new Error('Docker CLI not found in a standard installation directory');
 
 const project = 'hooklarder-test-' + randomBytes(6).toString('hex');
 const image = 'hooklarder-test:' + project;
@@ -25,7 +31,7 @@ const environment = {
 };
 
 function compose(...args) {
-  return execFileSync('docker', ['compose', '-p', project, '-f', 'compose.yaml', '-f', 'tests/compose.yaml', ...args],
+  return execFileSync(docker, ['compose', '-p', project, '-f', 'compose.yaml', '-f', 'tests/compose.yaml', ...args],
     { env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 360_000 }).trim();
 }
 
@@ -43,7 +49,11 @@ async function waitFor(check, description, timeout = 100_000) {
   throw new Error('Timed out waiting for ' + description);
 }
 
-const address = (service, port) => 'http://' + compose('port', service, port);
+function address(service, port) {
+  const binding = /^127\.0\.0\.1:(\d+)$/.exec(compose('port', service, port));
+  if (!binding) throw new Error('Expected a loopback-bound test port');
+  return 'http://127.0.0.1:' + binding[1];
+}
 const fetch = globalThis.fetch;
 
 async function status(id) {
@@ -96,7 +106,7 @@ try {
 } finally {
   compose('down', '--volumes', '--remove-orphans');
   try {
-    execFileSync('docker', ['image', 'rm', image], { stdio: 'ignore' });
+    execFileSync(docker, ['image', 'rm', image], { stdio: 'ignore' });
   } catch {
     // The build may have failed before creating an image.
   }
