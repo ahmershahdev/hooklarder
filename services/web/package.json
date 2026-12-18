@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
+    "openid-client": "6.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
