@@ -52,7 +52,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
         env:
-          HOOKLARDER_TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports[27017] }}
+          HOOKLARDER_TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports['27017'] }}
       - run: npm run build
 
   pr-rules:
