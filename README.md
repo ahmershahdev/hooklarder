@@ -453,12 +453,12 @@ for the loaded image.
 See the [changelog](CHANGELOG.md) and [security policy](SECURITY.md).
 
 The versioned [Helm repository index](charts/repository/index.yaml) and
-[Tekton task catalog](tekton/hooklarder-replay/README.md) are prepared for
-[Artifact Hub](https://artifacthub.io) registration.
+[Tekton task catalog](tekton/hooklarder-replay/README.md) are registered with
+[Artifact Hub](https://artifacthub.io).
 The Helm repository URL is
 `https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository`.
 The Git-versioned Tekton tasks repository URL is `https://github.com/ahmershahdev/hooklarder/tekton`.
-Artifact Hub account registration is pending.
+Both repositories include publisher ownership-verification metadata for Artifact Hub indexing.
 Both catalogs passed Artifact Hub CLI 1.26.0 metadata lint. Anonymous Helm repository access, chart download,
 checksum verification and rendering succeeded using the public repository index.
 See the [catalog registration and signature verification guide](docs/artifact-hub.md).

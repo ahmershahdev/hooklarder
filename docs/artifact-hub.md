@@ -9,17 +9,15 @@ a JSON Schema and the Tekton task uses the `tekton.dev/v1` API.
 | Helm charts | `https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository` |
 | Tekton tasks (Git versioning) | `https://github.com/ahmershahdev/hooklarder/tekton` |
 
-## Register the repositories
+## Registered repositories
 
-In the [Artifact Hub control panel](https://artifacthub.io/control-panel/repositories), sign in as the repository
-owner, add both repositories with their respective types, and select Git-based versioning for Tekton tasks.
-For publisher verification, copy the ID of each registered repository into an `artifacthub-repo.yml` file using
-the `repositoryID` field. Put the Helm file alongside `charts/repository/index.yaml` and the Tekton file in
-`tekton/`. Submit the files through a pull request. Artifact Hub will validate them during indexing.
+Both catalogs are registered in [Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=hooklarder).
+The Helm repository is named `hooklarder` and the Tekton repository is named `hooklarder-tekton`, using Git
+versioning on `main`. The registered repository IDs are in the
+[Helm metadata](../charts/repository/artifacthub-repo.yml) and [Tekton metadata](../tekton/artifacthub-repo.yml).
 
 The [official repository metadata instructions](https://artifacthub.io/docs/topics/repositories/#verified-publisher)
-describe publisher verification. The account registration and repository IDs are required before displaying a
-verified publisher label.
+describe how the indexing service uses these files to establish publisher verification.
 
 ## Verify release artifacts
 
