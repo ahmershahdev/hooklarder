@@ -1,0 +1,52 @@
+name: Tekton
+
+on:
+  pull_request:
+    paths: &tekton-paths
+      - '.github/workflows/tekton.yml'
+      - 'tekton/**'
+      - 'tests/tekton-*'
+      - 'scripts/test-tekton.sh'
+      - 'services/courier/replay-set*'
+      - 'packages/config/api-client.ts'
+      - 'Dockerfile'
+      - 'package*.json'
+  push:
+    branches: [main]
+    paths: *tekton-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  taskrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: hooklarder-tekton
+          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+          kubectl_version: v1.36.4
+          wait: 120s
+      - run: docker build -t hooklarder:tekton-ci .
+      - run: kind load docker-image hooklarder:tekton-ci --name hooklarder-tekton
+      - run: |
+          kubectl apply -f https://infra.tekton.dev/tekton-releases/pipeline/previous/v1.19.0/release.yaml
+          kubectl wait --for=condition=Established crd/tasks.tekton.dev crd/taskruns.tekton.dev --timeout=180s
+          kubectl -n tekton-pipelines rollout status deployment/tekton-pipelines-controller --timeout=240s
+          kubectl -n tekton-pipelines rollout status deployment/tekton-pipelines-webhook --timeout=240s
+      - run: bash scripts/test-tekton.sh
+      - if: failure()
+        run: |
+          kubectl -n hooklarder-tekton-test get taskruns,pods -o wide
+          kubectl -n hooklarder-tekton-test describe taskruns
+          kubectl -n hooklarder-tekton-test get events

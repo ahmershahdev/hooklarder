@@ -1,0 +1,66 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: hooklarder-replay
+spec:
+  description: Replay a saved HookLarder event set and fail on any handler error.
+  params:
+    - name: image
+      type: string
+      description: HookLarder image containing the replay-set command
+    - name: api-url
+      type: string
+      description: Internal authenticated HookLarder API origin
+    - name: saved-set-id
+      type: string
+      description: Bulk replay preview identifier
+    - name: token-secret
+      type: string
+      default: hooklarder-api
+    - name: token-key
+      type: string
+      default: token
+    - name: timeout-seconds
+      type: string
+      default: "1800"
+  steps:
+    - name: replay
+      image: $(params.image)
+      imagePullPolicy: IfNotPresent
+      workingDir: /app
+      command: [node]
+      args:
+        - dist/services/courier/replay-set-main.js
+        - --saved-set
+        - $(params.saved-set-id)
+        - --run-key
+        - $(context.taskRun.uid)
+        - --timeout-seconds
+        - $(params.timeout-seconds)
+      env:
+        - name: HOOKLARDER_API_URL
+          value: $(params.api-url)
+        - name: HOOKLARDER_API_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: $(params.token-secret)
+              key: $(params.token-key)
+      computeResources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+          ephemeral-storage: 32Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+          ephemeral-storage: 128Mi
+      securityContext:
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+        seccompProfile:
+          type: RuntimeDefault

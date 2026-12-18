@@ -43,7 +43,7 @@ Target: 2027-12-05. Daily use by developers and by pipelines.
 - [x] Format history page with differences side by side
 - [x] OIDC sign-in with viewer and operator roles
 - [x] Command that forwards events to a local port
-- [ ] Tekton task that replays a saved set and fails on handler errors
+- [x] Tekton task that replays a saved set and fails on handler errors
 - [ ] Keyboard, screen reader and contrast checks in the browser tests
 
 ## M5 Packaging and v1.0.0
