@@ -269,6 +269,11 @@ ciphertext to its event ID and source. The original bytes are recovered for repl
 Historical plaintext events and samples are encrypted during service startup.
 Preserve the encryption key when backing up stored events.
 
+## Kubernetes
+
+The [Helm chart](charts/hooklarder/README.md) deploys the four services using existing MongoDB and NATS JetStream
+instances and Kubernetes Secrets. It supports private ClusterIP services, optional TLS ingress and OIDC.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,

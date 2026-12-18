@@ -1,0 +1,35 @@
+# HookLarder Helm chart
+
+Install the intake, courier, API and web console in one namespace. MongoDB and NATS JetStream must already be
+available, with durable storage and authenticated connections. Create these Secrets in the release namespace before
+installing the chart. Secret names are configurable in `values.yaml`.
+
+| Secret | Keys |
+| --- | --- |
+| `hooklarder-storage` | `uri` (MongoDB connection URI), `encryptionKey` (base64 32-byte AES key) |
+| `hooklarder-sources` | `sources` (JSON source configuration) |
+| `hooklarder-queue` | `url` (authenticated NATS URL) |
+| `hooklarder-api` | `token` (operator bearer token), optional `viewerToken` |
+| OIDC Secret (optional) | `issuer`, `clientId`, `clientSecret`, `sessionKey`, optional `scope`, `roleClaim`, `clientAuth` |
+
+Set `secrets.oidc` to the name of your OIDC Secret to enable sign-in. In this mode `viewerToken` is required.
+See the [repository README](https://github.com/ahmershahdev/hooklarder#readme) for source formats, tokens,
+encryption and OIDC settings.
+
+Build an image from the repository and load it into the cluster or upload it to a registry available to your cluster.
+For example, when using kind with an image named `hooklarder:local`:
+
+```sh
+helm upgrade --install hooklarder charts/hooklarder \
+  --set image.repository=hooklarder,image.tag=local,image.pullPolicy=Never \
+  --namespace hooklarder --create-namespace --wait
+kubectl -n hooklarder port-forward service/hooklarder-web 3000:3000
+```
+
+Open `http://localhost:3000` with the configured operator or viewer token. The intake and API Services are also
+available inside the release namespace. The image repository, tag, digest and pull credentials are configurable.
+
+For TLS ingress, provision a TLS Secret and an ingress controller, set `ingress.enabled`, `ingress.host`,
+`ingress.tlsSecret`, and `publicOrigin` matching the HTTPS origin. The ingress directs `/hooks` to intake and the
+other paths to the web service, including authenticated API requests. All containers use a non-root user, restricted
+privileges, resource requests and limits, and a read-only root filesystem. No Kubernetes API access is required.

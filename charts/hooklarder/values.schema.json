@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image", "imagePullSecrets", "replicas", "database", "publicOrigin", "secrets", "resources", "ingress"],
+  "definitions": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 253, "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" },
+    "replicas": { "type": "integer", "minimum": 1, "maximum": 32 },
+    "resourceMap": {
+      "type": "object", "additionalProperties": false, "required": ["cpu", "memory", "ephemeral-storage"],
+      "properties": {
+        "cpu": { "type": "string", "minLength": 1 },
+        "memory": { "type": "string", "minLength": 1 },
+        "ephemeral-storage": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "properties": {
+    "image": {
+      "type": "object", "additionalProperties": false, "required": ["repository", "tag", "digest", "pullPolicy"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "digest": { "type": "string", "pattern": "^(|sha256:[a-f0-9]{64})$" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["name"], "properties": { "name": { "$ref": "#/definitions/name" } } }
+    },
+    "replicas": {
+      "type": "object", "additionalProperties": false, "required": ["intake", "courier", "api", "web"],
+      "properties": {
+        "intake": { "$ref": "#/definitions/replicas" }, "courier": { "$ref": "#/definitions/replicas" },
+        "api": { "$ref": "#/definitions/replicas" }, "web": { "$ref": "#/definitions/replicas" }
+      }
+    },
+    "database": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,63}$" },
+    "publicOrigin": { "type": "string", "pattern": "^https?://[^/@?# ]+(:[0-9]+)?$" },
+    "secrets": {
+      "type": "object", "additionalProperties": false, "required": ["storage", "sources", "queue", "api", "oidc"],
+      "properties": {
+        "storage": { "$ref": "#/definitions/name" }, "sources": { "$ref": "#/definitions/name" },
+        "queue": { "$ref": "#/definitions/name" }, "api": { "$ref": "#/definitions/name" },
+        "oidc": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] }
+      }
+    },
+    "resources": {
+      "type": "object", "additionalProperties": false, "required": ["requests", "limits"],
+      "properties": { "requests": { "$ref": "#/definitions/resourceMap" }, "limits": { "$ref": "#/definitions/resourceMap" } }
+    },
+    "ingress": {
+      "type": "object", "additionalProperties": false, "required": ["enabled", "className", "host", "tlsSecret"],
+      "properties": {
+        "enabled": { "type": "boolean" }, "className": { "type": "string" }, "host": { "type": "string" }, "tlsSecret": { "type": "string" }
+      },
+      "if": { "properties": { "enabled": { "const": true } } },
+      "then": { "properties": { "host": { "$ref": "#/definitions/name" }, "tlsSecret": { "$ref": "#/definitions/name" } } }
+    }
+  }
+}
