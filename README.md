@@ -56,6 +56,7 @@ and viewer access to the console using a local fixture API.
 Run `npm run test:load` with Docker Compose to measure signed webhook intake and delivery throughput, latency
 percentiles, and recovery after a courier outage. The benchmark creates an isolated Compose project and verifies
 the exact received bytes and persisted delivery outcomes before reporting its measurements.
+See [measured throughput, latency and recovery results](docs/performance.md).
 
 ### Intake
 
