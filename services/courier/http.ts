@@ -19,8 +19,23 @@ function publicAddress(address: string): boolean {
   return normalized.range() === 'unicast' && normalized.toString() !== '168.63.129.16';
 }
 
+async function lookupWithDeadline(host: string): Promise<{ address: string }[]> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      lookup(host, { all: true }),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('Destination lookup timed out')), 5000);
+        timeout.unref();
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function resolveHost(host: string, allowPrivate: boolean): Promise<string> {
-  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+  const addresses = isIP(host) ? [{ address: host }] : await lookupWithDeadline(host);
   if (!addresses.length || (!allowPrivate && addresses.some(({ address }) => !publicAddress(address)))) {
     throw new Error('Destination address is blocked');
   }
