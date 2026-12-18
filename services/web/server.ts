@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path';
 import type { AuthGateway } from './auth.js';
 import { pipeline } from 'node:stream/promises';
+import { encodedAsset } from './encoding.js';
 
 export const noncePlaceholder = '__HOOKLARDER_NONCE__';
 
@@ -142,8 +143,17 @@ export function createWebServer(options: WebOptions) {
         response.writeHead(404, { 'Content-Type': types.html }).end(request.method === 'HEAD' ? undefined : body);
         return;
       }
-      let body = await readFile(join(options.directory, filename));
       const extension = filename.split('.').at(-1)!;
+      const path = join(options.directory, filename);
+      const compressible = filename.startsWith('assets/') && ['js', 'css'].includes(extension);
+      let body: Buffer;
+      if (compressible) {
+        response.setHeader('Vary', 'Accept-Encoding');
+        const asset = await encodedAsset(path, request.headers['accept-encoding']);
+        if (!asset) return fail(response, 406, 'No acceptable content encoding');
+        body = asset.body;
+        if (asset.encoding !== 'identity') response.setHeader('Content-Encoding', asset.encoding);
+      } else body = await readFile(path);
       if (extension === 'html') {
         body = Buffer.from(body.toString('utf8').replaceAll(noncePlaceholder, nonce));
         if (filename === 'app/index.html') response.setHeader('X-Robots-Tag', 'noindex, nofollow');
