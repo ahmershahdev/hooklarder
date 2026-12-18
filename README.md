@@ -142,12 +142,16 @@ Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicate
 and `duplicate: true` after recording the dropped request. The original event remains immutable.
 `GET /api/duplicates` lists dropped deliveries and their reason.
 
-### Web console (development)
+### Web console
 
-Set `API_INTERNAL_URL` to the running API origin, then run `npm run dev:web`. Open the local URL Vite prints.
-Connect using your configured API token. The console displays stored events, source/type/status and advanced
+Docker Compose serves the console at `http://localhost:3000/app`. Connect using your configured API token.
+Set `HOOKLARDER_WEB_ORIGIN` to the exact browser-facing origin if you change the port or deploy behind HTTPS.
+For standalone serving, set `API_INTERNAL_URL` to the internal API origin, build, then run `npm run start:web`.
+For development, run `npm run dev:web` with the internal API origin set.
+The console displays stored events, source/type/status and advanced
 filters, redacted payloads and delivery attempts, and lets you queue a single replay. The token is held in
-memory for the current page session. Production web serving is a separate milestone task.
+memory for the current page session. Production serves a nonce-based CSP, same-origin API proxy with origin
+checks and rate limits, noncached HTML and API responses, and immutable content-hashed assets.
 
 ### Event details
 

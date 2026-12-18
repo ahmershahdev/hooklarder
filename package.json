@@ -21,7 +21,8 @@
     "start:api": "node dist/services/api/main.js",
     "test:compose": "node scripts/compose-e2e.mjs",
     "dev:web": "vite --config services/web/vite.config.ts",
-    "preview:web": "vite preview --config services/web/vite.config.ts"
+    "preview:web": "vite preview --config services/web/vite.config.ts",
+    "start:web": "node dist/services/web/main.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
