@@ -18,8 +18,8 @@ the first sign of a format change is still a broken handler.
 
 ## Status
 
-Planning. No code yet, so everything above describes the goal. The tasks for each milestone are in
-[docs/roadmap.md](docs/roadmap.md).
+The workspace and CI are in place. Webhook services are still under development. The features above describe the goal.
+The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
 | --- | --- | --- |
@@ -28,6 +28,18 @@ Planning. No code yet, so everything above describes the goal. The tasks for eac
 | M3 Sources, filters and bulk replay | 2027-11-21 | Recover from a bad day in minutes. |
 | M4 Web app and Tekton task | 2027-12-05 | Daily use by developers and by pipelines. |
 | M5 Packaging and v1.0.0 | 2027-12-19 | Someone else can install it from Artifact Hub. |
+
+## Development
+
+Install Node.js 24 and run:
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
 ## Stack
 

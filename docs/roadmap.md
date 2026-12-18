@@ -7,7 +7,7 @@ and the README describes what now works. Each item is one pull request, or sever
 
 Target: 2027-10-24. A GitHub webhook is stored, delivered, and replayed with the same body.
 
-- [ ] npm workspace skeleton with linting, type checks, tests and CI
+- [x] npm workspace skeleton with linting, type checks, tests and CI
 - [ ] Intake endpoint with size limits that stores raw bytes and headers
 - [ ] GitHub and generic HMAC signature checks on the raw body
 - [ ] Delivery through NATS JetStream with backoff and a dead-letter list
