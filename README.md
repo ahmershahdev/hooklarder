@@ -154,6 +154,8 @@ The console displays stored events, source/type/status and advanced
 filters, redacted payloads and delivery attempts, and lets you queue a single replay. The token is held in
 memory for the current page session. Production serves a nonce-based CSP, same-origin API proxy with origin
 checks and rate limits, noncached HTML and API responses, and immutable content-hashed assets.
+Format history displays observations against their original baseline versions, side-by-side structural differences,
+recent alert samples, and version-checked approve/reset actions.
 
 ### Event details
 

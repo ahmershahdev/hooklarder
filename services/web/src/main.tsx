@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { EventDetail, EventPage } from '../../../packages/storage/search.js';
+import { FormatHistory } from './formats.js';
 import { api } from './api.js';
 import './style.css';
 
@@ -65,7 +66,7 @@ function EventDetails({ detail, token, refresh }: { detail: EventDetail; token: 
     setPending(true);
     setMessage('');
     try {
-      await api('events/' + detail.id + '/replay', token, undefined, replayKey.current);
+      await api('events/' + detail.id + '/replay', token, undefined, { idempotencyKey: replayKey.current });
       replayKey.current = undefined;
       setMessage('Replay queued.');
       refresh();
@@ -98,7 +99,7 @@ function EventDetails({ detail, token, refresh }: { detail: EventDetail; token: 
   </>;
 }
 
-function Console({ token, disconnect }: { token: string; disconnect: () => void }) {
+function EventsView({ token }: { token: string }) {
   const [query, setQuery] = useState('');
   const [cursors, setCursors] = useState<string[]>([]);
   const [page, setPage] = useState<EventPage | null>(null);
@@ -164,10 +165,7 @@ function Console({ token, disconnect }: { token: string; disconnect: () => void 
     setQuery(params.toString());
   }
 
-  return <div className="workspace">
-    <aside className="rail"><Brand/><nav aria-label="Workspace"><button aria-current="page" onClick={backToEvents}>Events</button></nav>
-      <button className="quiet" onClick={disconnect}>Disconnect</button></aside>
-    <main className="console">
+  return <main className="console">
       <header className="topbar"><nav aria-label="Breadcrumb"><span>Workspace</span>
         <span aria-hidden="true"> / </span><span>Events</span></nav>
         <button className="quiet" onClick={refresh}>Refresh</button></header>
@@ -206,7 +204,22 @@ function Console({ token, disconnect }: { token: string; disconnect: () => void 
                 : <p role="status" className="empty">Loading details…</p>}
         </section>
       </div>
-    </main>
+    </main>;
+}
+
+function Console({ token, disconnect }: { token: string; disconnect: () => void }) {
+  const [screen, setScreen] = useState(location.hash === '#formats' ? 'formats' : 'events');
+  useEffect(() => {
+    const read = () => setScreen(location.hash === '#formats' ? 'formats' : 'events');
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
+  return <div className="workspace">
+    <aside className="rail"><Brand/><nav aria-label="Workspace">
+      <a href="#events" aria-current={screen === 'events' ? 'page' : undefined}>Events</a>
+      <a href="#formats" aria-current={screen === 'formats' ? 'page' : undefined}>Format history</a>
+    </nav><button className="quiet" onClick={disconnect}>Disconnect</button></aside>
+    {screen === 'formats' ? <FormatHistory token={token}/> : <EventsView token={token}/>}
   </div>;
 }
 
