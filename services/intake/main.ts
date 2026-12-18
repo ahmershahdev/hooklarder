@@ -1,3 +1,4 @@
+import { encryptionKey } from '../../packages/storage/encryption.js';
 import { loadSources } from '../../packages/config/sources.js';
 import { parsePort } from '../../packages/config/port.js';
 import { connectEvents } from '../../packages/storage/events.js';
@@ -6,8 +7,9 @@ import { createIntake } from './app.js';
 const uri = process.env.MONGODB_URI;
 if (!uri) throw new Error('MONGODB_URI is required');
 
+const key = encryptionKey(process.env.HOOKLARDER_ENCRYPTION_KEY);
 const sources = loadSources(process.env.HOOKLARDER_SOURCES);
-const store = await connectEvents(uri, process.env.MONGODB_DATABASE ?? 'hooklarder');
+const store = await connectEvents(uri, process.env.MONGODB_DATABASE ?? 'hooklarder', key);
 await store.initializeDedup(sources);
 const app = await createIntake(store, sources);
 app.enableShutdownHooks();

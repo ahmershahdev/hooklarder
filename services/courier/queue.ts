@@ -3,6 +3,7 @@ import { AckPolicy, DiscardPolicy, RetentionPolicy, StorageType, jetstream, jets
 import { nanos, type NatsConnection } from '@nats-io/nats-core';
 import type { SourceConfig } from '../../packages/config/sources.js';
 import type { DeliveryStore } from '../../packages/storage/deliveries.js';
+import { sendWebhook } from './http.js';
 import { processDelivery } from './worker.js';
 
 const STREAM = 'HOOKLARDER_DELIVERIES';
@@ -14,6 +15,7 @@ export async function runCourier(
   store: DeliveryStore,
   sources: ReadonlyMap<string, SourceConfig>,
   signal: AbortSignal,
+  key?: Buffer,
 ): Promise<void> {
   await store.initialize();
   const manager = await jetstreamManager(connection);
@@ -51,7 +53,8 @@ export async function runCourier(
         const message = await consumer.next({ expires: 1000 });
         if (!message) continue;
         try {
-          const retryAfter = await processDelivery(message.string(), store, sources);
+          const retryAfter = await processDelivery(message.string(), store, sources,
+            (source, event, id) => sendWebhook(source, event, id, key));
           if (retryAfter === undefined) message.ack();
           else message.nak(retryAfter);
         } catch {

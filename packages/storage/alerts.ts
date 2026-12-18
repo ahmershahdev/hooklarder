@@ -3,6 +3,7 @@ import type { Collection, Db } from 'mongodb';
 import { compareShapes, type Change, type Path } from '../../packages/schema/compare.js';
 import { decodeObservation, type Observation, type ObservationRecord } from './baselines.js';
 import { parseEventBody, type StoredEvent } from './events.js';
+import { encryptBytes, decryptBytes, type EncryptedBytes } from './encryption.js';
 
 export type Sample = { available: false } | { available: true; present: false } |
   { available: true; present: true; json: string; truncated: boolean };
@@ -30,6 +31,8 @@ interface Inspection {
   breaking: boolean;
   fingerprint?: string;
 }
+
+type InspectionRecord = Inspection & { encryptedChanges?: EncryptedBytes };
 
 export interface Alert {
   _id: string;
@@ -74,22 +77,22 @@ function addSamples(change: Change, before: unknown, after: unknown): AlertChang
   };
 }
 
-function readSample(event: StoredEvent | null): unknown {
+function readSample(event: StoredEvent | null, key?: Buffer): unknown {
   if (!event) return undefined;
   try {
-    return parseEventBody(event);
+    return parseEventBody(event, key);
   } catch {
     return undefined;
   }
 }
 
 export class AlertStore {
-  private readonly inspections: Collection<Inspection>;
+  private readonly inspections: Collection<InspectionRecord>;
   private readonly observations: Collection<ObservationRecord>;
   private readonly events: Collection<StoredEvent>;
 
-  constructor(database: Db) {
-    this.inspections = database.collection<Inspection>('schemaInspections', {
+  constructor(database: Db, private readonly key?: Buffer) {
+    this.inspections = database.collection<InspectionRecord>('schemaInspections', {
       writeConcern: { w: 'majority', journal: true, wtimeoutMS: 5000 },
     });
     this.observations = database.collection<ObservationRecord>('schemaObservations');
@@ -133,24 +136,36 @@ export class AlertStore {
       const [previous, current] = await Promise.all([
         this.events.findOne({ _id: before.eventId }), this.events.findOne({ _id: observation._id }),
       ]);
-      const priorPayload = readSample(previous);
-      const currentPayload = readSample(current);
+      const priorPayload = readSample(previous, this.key);
+      const currentPayload = readSample(current, this.key);
       inspection.baselineId = baselineId;
       inspection.baselineVersion = baselineVersion;
       inspection.baselineEventId = before.eventId;
       inspection.fingerprint = hash.digest('hex');
       inspection.changes = changes.slice(0, 200).map((change) => addSamples(change, priorPayload, currentPayload));
     }
-    await this.inspections.updateOne({ _id: observation._id }, { $setOnInsert: inspection }, { upsert: true });
+    const document: Omit<InspectionRecord, '_id'> = this.key && inspection.changes.length
+      ? { ...inspection, changes: [], encryptedChanges: encryptBytes(
+        Buffer.from(JSON.stringify(inspection.changes)), this.key, Buffer.from(observation._id),
+      ) }
+      : inspection;
+    await this.inspections.updateOne({ _id: observation._id }, { $setOnInsert: document }, { upsert: true });
   }
 
   async list(limit = 100): Promise<Alert[]> {
-    return this.inspections.aggregate<Alert>([
+    const records = await this.inspections.aggregate<Omit<Alert, 'first'> & { first: InspectionRecord }>([
       { $match: { fingerprint: { $exists: true } } },
       { $sort: { receivedAt: 1, _id: 1 } },
       { $group: { _id: '$fingerprint', first: { $first: '$$ROOT' }, count: { $sum: 1 }, lastSeen: { $max: '$receivedAt' } } },
       { $sort: { lastSeen: -1, _id: 1 } },
       { $limit: limit },
     ]).toArray();
+    return records.map((record) => {
+      const { encryptedChanges, ...first } = record.first;
+      const changes = encryptedChanges
+        ? JSON.parse(decryptBytes(encryptedChanges, this.key, Buffer.from(first._id)).toString('utf8')) as AlertChange[]
+        : first.changes;
+      return { ...record, first: { ...first, changes } };
+    });
   }
 }

@@ -4,6 +4,7 @@ import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import ipaddr from 'ipaddr.js';
 import type { SourceConfig } from '../../packages/config/sources.js';
+import { readEventBody } from '../../packages/storage/encryption.js';
 import type { StoredEvent } from '../../packages/storage/events.js';
 
 const excludedHeaders = new Set([
@@ -47,7 +48,7 @@ function deliveryHeaders(event: StoredEvent, id: string, target: URL, length: nu
   ]);
 }
 
-export async function sendWebhook(source: SourceConfig, event: StoredEvent, id: string): Promise<number> {
+export async function sendWebhook(source: SourceConfig, event: StoredEvent, id: string, key?: Buffer): Promise<number> {
   if (!source.target) throw new Error('Destination is missing');
   const target = new URL(source.target);
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password || target.hash) {
@@ -55,7 +56,7 @@ export async function sendWebhook(source: SourceConfig, event: StoredEvent, id: 
   }
   const host = target.hostname.replace(/^\[|\]$/g, '');
   const address = await resolveHost(host, source.allowPrivate ?? false);
-  const body = Buffer.from(event.body.value());
+  const body = readEventBody(event, key);
   const request = target.protocol === 'https:' ? httpsRequest : httpRequest;
 
   return new Promise<number>((resolve, reject) => {
