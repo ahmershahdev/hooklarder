@@ -215,3 +215,50 @@ jobs:
             ${{ runner.temp }}/hooklarder-${{ steps.metadata.outputs.version }}.checksums.sha256
           compression-level: 0
           retention-days: 7
+
+  catalogs:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      - id: catalog
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          version="${GITHUB_REF_NAME#v}"
+          directory="$RUNNER_TEMP/catalogs"
+          mkdir -p "$directory"
+          helm lint --strict charts/hooklarder
+          helm package charts/hooklarder --destination "$directory"
+          task="$directory/hooklarder-replay-$version.yaml"
+          cp tekton/hooklarder-replay/hooklarder-replay.yaml "$task"
+          grep -Fq "app.kubernetes.io/version: \"$version\"" "$task"
+          cd "$directory"
+          chart="hooklarder-$version.tgz"
+          for artifact in "$chart" "hooklarder-replay-$version.yaml"; do
+            cosign sign-blob --yes --bundle "$artifact.sigstore.json" "$artifact"
+            cosign verify-blob --bundle "$artifact.sigstore.json" \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/images.yml@$GITHUB_REF" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$artifact"
+          done
+          sha256sum "$chart" "$chart.sigstore.json" "hooklarder-replay-$version.yaml" \
+            "hooklarder-replay-$version.yaml.sigstore.json" > "hooklarder-$version.catalog-checksums.sha256"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hooklarder-${{ steps.catalog.outputs.version }}-catalogs
+          path: ${{ runner.temp }}/catalogs/*
+          retention-days: 7
