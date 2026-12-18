@@ -90,8 +90,12 @@ async function proxy(request: IncomingMessage, response: ServerResponse, path: s
 }
 
 function route(path: string): string | undefined {
-  if (path === '/' || path === '/app' || path === '/app/') return 'index.html';
-  if (path === '/favicon.svg') return 'favicon.svg';
+  if (path === '/') return 'index.html';
+  if (path === '/app' || path === '/app/') return 'app/index.html';
+  if (path === '/docs' || path === '/docs/') return 'docs/index.html';
+  if (['/favicon.svg', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/geist-license.txt', '/og-image.png'].includes(path)) {
+    return path.slice(1);
+  }
   if (/^\/assets\/[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]+\.(js|css|svg|png|woff2)$/.test(path)) return path.slice(1);
   return undefined;
 }
@@ -118,7 +122,7 @@ export function createWebServer(options: WebOptions) {
       const extension = filename.split('.').at(-1)!;
       if (extension === 'html') {
         body = Buffer.from(body.toString('utf8').replaceAll(noncePlaceholder, nonce));
-        response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        if (filename === 'app/index.html') response.setHeader('X-Robots-Tag', 'noindex, nofollow');
       } else {
         response.setHeader('Cache-Control', filename.startsWith('assets/')
           ? 'public, max-age=31536000, immutable' : 'public, max-age=300');

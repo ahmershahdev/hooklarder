@@ -4,11 +4,60 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101614">
-  <title>HookLarder — Webhook event archive</title>
+  <title>HookLarder — Capture, detect and replay webhooks</title>
+  <meta name="description" content="Self-host an event archive that keeps incoming webhooks, detects payload format changes and replays deliveries on demand.">
+  <link rel="canonical" href="https://hooklarder.ahmershah.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HookLarder">
+  <meta property="og:title" content="HookLarder — Every webhook, kept.">
+  <meta property="og:description" content="Capture event bytes, detect format drift and replay deliveries with confidence.">
+  <meta property="og:url" content="https://hooklarder.ahmershah.dev/">
+  <meta property="og:image" content="https://hooklarder.ahmershah.dev/og-image.png">
+  <meta property="og:image:width" content="1190">
+  <meta property="og:image:height" content="732">
+  <meta property="og:image:alt" content="HookLarder webhook archive and detected payload format change">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/site.css">
+  <script type="application/ld+json" nonce="__HOOKLARDER_NONCE__">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"HookLarder","url":"https://hooklarder.ahmershah.dev/"},{"@type":"SoftwareApplication","name":"HookLarder","applicationCategory":"DeveloperApplication","description":"Self-hosted webhook archive, format-change detection and replay.","operatingSystem":"Linux, macOS, Windows","url":"https://hooklarder.ahmershah.dev/","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"SoftwareSourceCode","name":"HookLarder","codeRepository":"https://github.com/ahmershahdev/hooklarder","programmingLanguage":"TypeScript"}]}</script>
 </head>
 <body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="HookLarder home"><img src="/favicon.svg" alt="" width="40" height="40">HookLarder</a>
+    <nav aria-label="Main navigation"><a href="/docs/">Docs</a><a class="button" href="/app/">Open console <span aria-hidden="true">→</span></a></nav>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow"><span></span> Self-hosted webhook infrastructure</p>
+        <h1>Every webhook,<br><em>kept.</em></h1>
+        <p class="intro">Capture incoming events. Detect payload changes before they break your handler. Replay deliveries whenever you need them.</p>
+        <div class="actions"><a class="button" href="/docs/">Get started <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="https://github.com/ahmershahdev/hooklarder">View source <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <div class="archive" aria-label="Illustration of a stored event with a detected field change">
+        <div class="archive-title"><div class="archive-symbol"><img src="/favicon.svg" alt="" width="33" height="33"><strong>Event archive</strong></div><span class="tag">Example</span></div>
+        <div class="archive-event"><div><span class="micro">checkout / payment.succeeded</span><h2>Incoming event</h2></div><span class="pill">Verified</span></div>
+        <div class="archive-code"><span class="micro">PAYLOAD</span><pre>{
+  "id": "evt_01",
+  "amount": <mark>4200</mark>,
+  "currency": "usd"
+}</pre></div>
+        <div class="archive-change"><div><span class="micro">FORMAT CHANGE</span><strong>amount</strong></div><div class="change-types"><span>number</span><b aria-hidden="true">→</b><span>string</span></div></div>
+        <div class="archive-footer"><span><i></i> Stored safely</span><span>Replay available</span></div>
+      </div>
+    </section>
+    <section class="workflow" aria-label="How HookLarder works">
+      <h2>Webhooks deserve a history.</h2>
+      <div class="workflow-grid">
+        <article><div class="step-icon" aria-hidden="true">↓</div><h3>Capture first</h3><p>Verify signatures and preserve the original raw body in durable, encrypted storage before acknowledging the provider.</p></article>
+        <article><div class="step-icon" aria-hidden="true">≠</div><h3>Detect drift</h3><p>Compare payload shape to its versioned baseline and inspect changes with bounded before-and-after samples.</p></article>
+        <article><div class="step-icon" aria-hidden="true">↻</div><h3>Replay deliberately</h3><p>Search retained events and replay individual deliveries or a saved batch with a controlled dispatch rate.</p></article>
+      </div>
+    </section>
+    <section class="deploy"><div><h2>Run it in your infrastructure.</h2><p>Your sources, your retention settings, your handler.</p></div><a class="button" href="/docs/">Installation guide <span aria-hidden="true">→</span></a></section>
+  </main>
+  <footer><a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">HookLarder</a><span>Open source · self-hosted</span><a href="https://github.com/ahmershahdev/hooklarder">GitHub ↗</a></footer>
 </body>
 </html>

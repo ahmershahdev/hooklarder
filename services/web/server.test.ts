@@ -25,7 +25,12 @@ beforeEach(async () => {
   calls.length = 0;
   directory = await mkdtemp(join(tmpdir(), 'hooklarder-web-'));
   await mkdir(join(directory, 'assets'));
-  await writeFile(join(directory, 'index.html'), '<script nonce="' + noncePlaceholder + '"></script>');
+  await mkdir(join(directory, 'app'));
+  await mkdir(join(directory, 'docs'));
+  await writeFile(join(directory, 'app/index.html'), '<script nonce="' + noncePlaceholder + '"></script>');
+  await writeFile(join(directory, 'index.html'), '<h1>HookLarder</h1>');
+  await writeFile(join(directory, 'docs/index.html'), '<h1>Documentation</h1>');
+  await writeFile(join(directory, 'robots.txt'), 'Disallow: /app');
   await writeFile(join(directory, 'assets/app-fixture.js'), 'export {};');
   backend = createServer((request, response) => {
     calls.push({ ...(request.url ? { path: request.url } : {}),
@@ -53,6 +58,11 @@ it('uses unique response nonces and immutable caching only on hashed assets', as
   expect(second.headers.get('content-security-policy')).not.toBe(first.headers.get('content-security-policy'));
   expect(first.headers.get('cache-control')).toBe('no-store');
   expect(first.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  const landing = await fetch(url);
+  expect(await landing.text()).toContain('HookLarder');
+  expect(landing.headers.get('x-robots-tag')).toBeNull();
+  expect((await fetch(url + '/docs/')).status).toBe(200);
+  expect(await (await fetch(url + '/robots.txt')).text()).toContain('Disallow: /app');
   const asset = await fetch(url + '/assets/app-fixture.js');
   expect(asset.headers.get('cache-control')).toContain('immutable');
   expect((await fetch(url + '/assets/%2e%2e/package.json')).status).toBe(404);

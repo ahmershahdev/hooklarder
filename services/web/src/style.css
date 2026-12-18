@@ -1,5 +1,6 @@
+@import '@fontsource-variable/geist';
 :root {
-  font-family: "Geist", "Inter", system-ui, sans-serif; color: #e8eee9; background: #101614; color-scheme: dark;
+  font-family: "Geist Variable", "Inter", system-ui, sans-serif; color: #e8eee9; background: #101614; color-scheme: dark;
   font-synthesis: none; text-rendering: optimizeLegibility; --line: #293a32; --muted: #a5b6aa; --accent: #c7f58b;
 }
 body { margin: 0; }
