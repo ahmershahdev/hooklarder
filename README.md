@@ -117,8 +117,9 @@ the first sign of a format change is still a broken handler.
 
 ## Status
 
-The [v1.0.0 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0) is published with verified
-multi-architecture images, installation archives, a Helm chart and the Tekton replay task.
+The [v1.0.1 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.1) is published with verified
+multi-architecture images, a signed offline archive, Helm chart and Tekton replay task. It includes intake abuse
+protection, precompressed assets and the public documentation site.
 
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
 GitHub, generic, Stripe, Shopify and Standard Webhooks v1 HMAC signatures are verified before intake stores any data.
@@ -416,6 +417,8 @@ verified both architecture SBOMs, the source revision and the Sigstore signature
 The [v1.0.0 release build](https://github.com/ahmershahdev/hooklarder/actions/runs/50336431192) published the
 verified, anonymously accessible image `ghcr.io/ahmershahdev/hooklarder:1.0.0` at digest
 `sha256:2935016e4d56f6197cb5675982ecc9c51686ed2d25fb7dc606e8987e9ff86ea8`.
+The [v1.0.1 tagged build](https://github.com/ahmershahdev/hooklarder/actions/runs/50347061733) also signs and
+verifies the Helm chart and Tekton manifest using the same GitHub Actions OIDC identity.
 If the GitHub Container Registry package is private, configure registry authentication or chart `imagePullSecrets`.
 Release builds also produce a multi-architecture OCI archive, a Sigstore verification bundle and checksums for
 installation in environments without registry access.
