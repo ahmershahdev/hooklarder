@@ -32,10 +32,25 @@ const environment = {
   WEB_HOST_PORT: '0',
 };
 
-export function compose(...args) {
-  return execFileSync(docker, ['compose', '-p', project, '-f', 'compose.yaml', '-f', 'tests/compose.yaml', ...args],
-    { env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 360_000 }).trim();
+function createProject(name) {
+  function execute(args, input, encoding) {
+    return execFileSync(docker, ['compose', '-p', name, '-f', 'compose.yaml', '-f', 'tests/compose.yaml', ...args],
+      { env: environment, encoding, input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'inherit'],
+        timeout: 360_000, maxBuffer: 64 * 1024 * 1024 });
+  }
+  const compose = (...args) => execute(args, undefined, 'utf8').trim();
+  const archive = (args, input) => execute(args, input, null);
+  const address = (service, port) => {
+    const binding = /^127\.0\.0\.1:(\d+)$/.exec(compose('port', service, port));
+    if (!binding) throw new Error('Expected a loopback-bound test port');
+    return 'http://127.0.0.1:' + binding[1];
+  };
+  return { compose, archive, address, down: () => compose('down', '--volumes', '--remove-orphans') };
 }
+
+const primary = createProject(project);
+export const { compose, archive, address } = primary;
+export const restoreProject = () => createProject(project + '-restore');
 
 export async function waitFor(check, description, timeout = 100_000, interval = 1000) {
   const deadline = Date.now() + timeout;
@@ -51,18 +66,13 @@ export async function waitFor(check, description, timeout = 100_000, interval = 
   throw new Error('Timed out waiting for ' + description);
 }
 
-export function address(service, port) {
-  const binding = /^127\.0\.0\.1:(\d+)$/.exec(compose('port', service, port));
-  if (!binding) throw new Error('Expected a loopback-bound test port');
-  return 'http://127.0.0.1:' + binding[1];
-}
 export function dockerInfo() {
   return execFileSync(docker, ['info', '--format', '{{json .NCPU}} {{json .MemTotal}} {{json .ServerVersion}}'],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 30_000 }).trim();
 }
 
 export function cleanup() {
-  compose('down', '--volumes', '--remove-orphans');
+  primary.down();
   try {
     execFileSync(docker, ['image', 'rm', image], { stdio: 'ignore' });
   } catch {

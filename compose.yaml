@@ -23,7 +23,7 @@ services:
       - mongo:/data/db
       - ./docker/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
     healthcheck:
-      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand({ ping: 1 }).ok"]
+      test: [CMD, mongosh, --quiet, --host, mongo, hooklarder, --eval, 'db.auth("hooklarder", process.env.MONGO_APP_PASSWORD); if (db.runCommand({ ping: 1 }).ok !== 1) quit(1)']
       interval: 5s
       timeout: 5s
       retries: 20
