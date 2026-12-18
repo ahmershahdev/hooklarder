@@ -54,7 +54,7 @@ cp .env.example .env</code></pre>
       <p>Redaction uses JSON pointers. Retention limits body and header storage. The original unredacted bytes remain encrypted and replayable until expiration.</p></section>
     <section><h2>3. Start and connect</h2><pre><code>docker compose up -d --build</code></pre>
       <p>By default, intake listens on <code>http://localhost:3001/hooks/&lt;source&gt;</code>, the authenticated API on port 3002 and the console on port 3000. Bind public webhook ingress through your own TLS reverse proxy.</p>
-      <p>Open the console with the configured API token and inspect captured events. The API accepts bearer-authenticated search, detail and replay requests.</p>
+      <p>Open the console with the configured API token, or configure <a class="text-link" href="https://github.com/ahmershahdev/hooklarder#oidc-sign-in">OIDC sign-in</a> for viewer and operator roles. The API accepts bearer-authenticated search, detail and replay requests.</p>
       <a class="button" href="/app/">Open console <span aria-hidden="true">→</span></a></section>
     <section><h2>4. Recover a delivery</h2><p>Choose an event in the console, inspect its payload and delivery timeline, and queue a replay. Bulk replay is available through the authenticated API with a preview, rate limit and pause/resume.</p>
       <p>For full configuration and API examples, see the <a class="text-link" href="https://github.com/ahmershahdev/hooklarder#readme">repository README</a>.</p></section>

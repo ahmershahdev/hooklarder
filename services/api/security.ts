@@ -53,6 +53,7 @@ export function apiSecurity(token: string, requestsPerMinute = 120, viewerToken?
       response.status(403).json({ message: 'Operator role required' });
       return;
     }
+    response.setHeader('X-HookLarder-Role', operator ? 'operator' : 'viewer');
     next();
   };
 }

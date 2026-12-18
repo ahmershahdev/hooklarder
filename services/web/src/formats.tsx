@@ -69,7 +69,7 @@ function RecentAlerts({ alerts }: { alerts: Resource<Alert[]> | undefined }) {
   </section>;
 }
 
-export function FormatHistory({ token, canOperate = true }: { token: string; canOperate?: boolean }) {
+export function FormatHistory({ token, canOperate = true, csrfToken }: { token: string; canOperate?: boolean; csrfToken?: string }) {
   const [revision, setRevision] = useState(0);
   const [baselineChoice, setBaselineChoice] = useState('');
   const [observationChoice, setObservationChoice] = useState('');
@@ -94,7 +94,7 @@ export function FormatHistory({ token, canOperate = true }: { token: string; can
     setMessage('');
     try {
       const suffix = action === 'approve' ? 'approve/' + observationId : 'reset';
-      await api('baselines/' + baselineId + '/' + suffix, token, undefined, { version: baseline.data.version });
+      await api('baselines/' + baselineId + '/' + suffix, token, undefined, { version: baseline.data.version, ...(csrfToken ? { csrfToken } : {}) });
       setMessage(action === 'approve' ? 'Baseline approved.' : 'Baseline reset.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not update baseline.');

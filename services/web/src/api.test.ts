@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { api } from './api.js';
+import { accessRole, api } from './api.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,4 +30,11 @@ it('sends the expected baseline version on approval', async () => {
   expect(fetcher).toHaveBeenCalledWith('/api/baselines/id/reset', expect.objectContaining({
     method: 'POST', headers: { Authorization: 'Bearer fixture', 'If-Match': '"3"' },
   }));
+});
+
+it('uses the authenticated API role for token-based access', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"events":[]}', {
+    headers: { 'X-HookLarder-Role': 'viewer' },
+  })));
+  expect(await accessRole('fixture')).toBe('viewer');
 });
