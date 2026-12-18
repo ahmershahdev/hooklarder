@@ -35,3 +35,7 @@ export async function connectEvents(uri: string, database: string): Promise<Mong
   await client.connect();
   return new MongoEventStore(client, database);
 }
+
+export function parseEventBody(event: StoredEvent): unknown {
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(event.body.value()));
+}

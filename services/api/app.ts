@@ -1,15 +1,18 @@
 import 'reflect-metadata';
 import {
-  BadRequestException, Controller, Headers, HttpCode, Inject, Module, NotFoundException,
+  BadRequestException, Controller, Get, Query, Headers, HttpCode, Inject, Module, NotFoundException,
   Param, Post, Req, ServiceUnavailableException, type INestApplication,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { Application, Request } from 'express';
 import type { DeliveryStore } from '../../packages/storage/deliveries.js';
 import { apiSecurity, assertNoBody, parseEventId } from './security.js';
-import { BASELINES, BaselineController, type BaselinePort } from './baselines.js';
+import { BASELINES, BaselineController, parseLimit, type BaselinePort } from './baselines.js';
+
+import type { AlertStore } from '../../packages/storage/alerts.js';
 
 const STORE = Symbol('DeliveryStore');
+const ALERTS = Symbol('AlertStore');
 type ReplayStore = Pick<DeliveryStore, 'replay'>;
 
 @Controller('api/events')
@@ -37,13 +40,24 @@ class ReplayController {
   }
 }
 
+@Controller('api/alerts')
+class AlertController {
+  constructor(@Inject(ALERTS) private readonly store: Pick<AlertStore, 'list'>) {}
+
+  @Get()
+  list(@Query('limit') count: unknown) {
+    return this.store.list(parseLimit(count));
+  }
+}
+
 export async function createApi(store: ReplayStore, token: string, requestsPerMinute = 120,
-  baselines?: BaselinePort): Promise<INestApplication> {
+  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>): Promise<INestApplication> {
   const security = apiSecurity(token, requestsPerMinute);
 
   @Module({
-    controllers: [ReplayController, ...(baselines ? [BaselineController] : [])],
-    providers: [{ provide: STORE, useValue: store }, ...(baselines ? [{ provide: BASELINES, useValue: baselines }] : [])],
+    controllers: [ReplayController, ...(baselines ? [BaselineController] : []), ...(alerts ? [AlertController] : [])],
+    providers: [{ provide: STORE, useValue: store }, ...(baselines ? [{ provide: BASELINES, useValue: baselines }] : []),
+      ...(alerts ? [{ provide: ALERTS, useValue: alerts }] : [])],
   })
   class ApiModule {}
 

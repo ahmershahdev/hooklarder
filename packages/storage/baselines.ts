@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
 import { inferShape, type Shape } from '../../packages/schema/shape.js';
-import type { StoredEvent } from './events.js';
+import { parseEventBody, type StoredEvent } from './events.js';
 
 export interface Baseline {
   _id: string;
@@ -109,7 +109,7 @@ export class BaselineStore {
     let payload: unknown;
     let shape: string;
     try {
-      payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(event.body.value()));
+      payload = parseEventBody(event);
       shape = JSON.stringify(inferShape(payload));
       if (Buffer.byteLength(shape) > 6 * 1024 * 1024) throw new RangeError('Shape exceeds storage limit');
     } catch {

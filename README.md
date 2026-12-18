@@ -25,7 +25,7 @@ The authenticated API can replay an individual stored event. Docker Compose runs
 and replay services locally. The pure schema package infers and merges JSON shapes, including optional and nullable
 fields and heterogeneous arrays, and classifies structural changes as compatible or breaking.
 The API observes JSON events and maintains a versioned baseline for each source and event type.
-Format-change alerts are under development.
+Format-change alerts show the earliest matching observation and bounded before-and-after payload samples.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -108,6 +108,12 @@ headers or a JSON `type` field and records non-JSON events as uninspectable.
 
 Approve and reset require the current version in the `If-Match` header (for example, `"1"`) and no request body.
 A stale version returns a conflict. All endpoints require the API bearer token.
+
+### Format alerts
+
+`GET /api/alerts` lists grouped format changes, with the earliest event, recurrence count, severity,
+field paths and before-and-after samples. Observations that merely omit an allowed optional field or
+variant do not create alerts. A maximum of 200 changed fields is included per alert.
 
 ## Stack
 

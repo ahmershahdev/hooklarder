@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb';
 import { parsePort } from '../../packages/config/port.js';
+import { AlertStore } from '../../packages/storage/alerts.js';
 import { BaselineStore } from '../../packages/storage/baselines.js';
 import { runSchemaScan } from './schema-scan.js';
 import { DeliveryStore } from '../../packages/storage/deliveries.js';
@@ -15,11 +16,13 @@ try {
   const store = new DeliveryStore(database);
   const baselines = new BaselineStore(database);
   await baselines.initialize();
-  const app = await createApi(store, token, undefined, baselines);
+  const alerts = new AlertStore(database);
+  await alerts.initialize();
+  const app = await createApi(store, token, undefined, baselines, alerts);
   await app.listen(parsePort(process.env.API_PORT, 3002), '0.0.0.0');
 
   const shutdown = new AbortController();
-  const scanner = runSchemaScan(baselines, shutdown.signal);
+  const scanner = runSchemaScan(baselines, alerts, shutdown.signal);
   const stop = async () => {
     shutdown.abort();
     await app.close();
