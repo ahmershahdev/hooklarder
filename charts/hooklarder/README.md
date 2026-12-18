@@ -16,6 +16,22 @@ Set `secrets.oidc` to the name of your OIDC Secret to enable sign-in. In this mo
 See the [repository README](https://github.com/ahmershahdev/hooklarder#readme) for source formats, tokens,
 encryption and OIDC settings.
 
+## Install the release chart
+
+```sh
+helm repo add hooklarder https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository
+helm repo update
+helm upgrade --install hooklarder hooklarder/hooklarder --version 1.0.0 \
+  --namespace hooklarder --create-namespace --wait
+```
+
+Create the Secrets in the release namespace before installing. The chart defaults to the signed release image
+in GHCR. If registry authentication is needed, configure `imagePullSecrets`. For an offline kind installation,
+download the OCI archive and Sigstore bundle from the
+[v1.0.0 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0).
+Verify and import them using the instructions in the release notes, then set `image.repository=hooklarder`,
+`image.tag=1.0.0` and `image.pullPolicy=Never` when installing the chart.
+
 Build an image from the repository and load it into the cluster or upload it to a registry available to your cluster.
 For example, when using kind with an image named `hooklarder:local`:
 
@@ -39,6 +55,7 @@ private JetStream monitoring endpoint. Set `autoscaling.enabled=true` and `autos
 host and port reachable from KEDA (for example `nats.messaging.svc.cluster.local:8222`). Set `autoscaling.useHttps`
 when the endpoint uses HTTPS, and configure `autoscaling.account` if your stream belongs to a custom NATS account.
 The scaler targets the pending work for stream `HOOKLARDER_DELIVERIES`, consumer `courier`. The minimum is one replica
-because at least one courier must continuously publish stored MongoDB events to JetStream. Set `autoscaling.lagThreshold`
-to the desired queue depth per replica and `autoscaling.maxReplicas` between 1 and 32. Kubernetes manages the replica
+because at least one courier must continuously publish stored MongoDB events to JetStream.
+Set `autoscaling.lagThreshold` to the desired queue depth per replica and `autoscaling.maxReplicas` between 1 and 32.
+Kubernetes manages the replica
 count while autoscaling is enabled.
