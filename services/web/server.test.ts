@@ -10,7 +10,7 @@ let directory: string;
 let backend: Server;
 let web: Server;
 let url: string;
-const calls: { path?: string; authorization?: string }[] = [];
+const calls: { path?: string; authorization?: string; version?: string }[] = [];
 const publicOrigin = 'https://hooklarder.example.test';
 
 async function listen(server: Server) {
@@ -34,7 +34,8 @@ beforeEach(async () => {
   await writeFile(join(directory, 'assets/app-fixture.js'), 'export {};');
   backend = createServer((request, response) => {
     calls.push({ ...(request.url ? { path: request.url } : {}),
-      ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}) });
+      ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
+      ...(request.headers['if-match'] ? { version: request.headers['if-match'] } : {}) });
     response.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
   });
   web = createWebServer({ directory, apiOrigin: await listen(backend), publicOrigin, requestsPerMinute: 2 });
@@ -74,11 +75,11 @@ it('proxies same-origin requests without caching, rejecting cross-origin changes
   expect(rejected.status).toBe(403);
   expect(calls).toEqual([]);
   const accepted = await fetch(url + path, { method: 'POST', headers: {
-    origin: publicOrigin, authorization: 'Bearer fixture',
+    origin: publicOrigin, authorization: 'Bearer fixture', 'if-match': '"3"',
   } });
   expect(accepted.status).toBe(200);
   expect(accepted.headers.get('cache-control')).toBe('no-store');
-  expect(calls).toEqual([{ path, authorization: 'Bearer fixture' }]);
+  expect(calls).toEqual([{ path, authorization: 'Bearer fixture', version: '"3"' }]);
   const limited = await fetch(url + '/api/events');
   expect(limited.status).toBe(429);
   expect(limited.headers.get('retry-after')).toBeTruthy();

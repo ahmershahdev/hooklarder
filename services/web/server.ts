@@ -72,7 +72,7 @@ async function proxy(request: IncomingMessage, response: ServerResponse, path: s
     return fail(response, 400, 'Request body is not supported');
   }
   const headers = new Headers();
-  for (const name of ['authorization', 'idempotency-key']) {
+  for (const name of ['authorization', 'idempotency-key', 'if-match']) {
     const value = request.headers[name];
     if (typeof value === 'string') headers.set(name, value);
   }
