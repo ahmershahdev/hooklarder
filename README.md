@@ -163,7 +163,8 @@ period retain payloads indefinitely. Backups have their own retention policy.
 Set the same base64-encoded 32-byte `HOOKLARDER_ENCRYPTION_KEY` for intake, courier and API.
 Newly stored raw bodies are encrypted with AES-256-GCM using unique nonces. Authentication binds the
 ciphertext to its event ID and source. The original bytes are recovered for replay and format detection.
-Historical plaintext events and samples are encrypted during service startup. Preserve the encryption key when backing up stored events.
+Historical plaintext events and samples are encrypted during service startup.
+Preserve the encryption key when backing up stored events.
 
 ## Stack
 
