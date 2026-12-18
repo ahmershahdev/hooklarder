@@ -21,6 +21,7 @@ POST /hooks/{source} on intake accepts a verified webhook of up to 1 MiB. Duplic
 The API requires a configured bearer token. Endpoints:
 - GET /api/events: filter by source, type, time, status, or scalar payload field; paginate with the cursor.
 - GET /api/events/{id}: redacted JSON and delivery attempt history.
+- POST /api/events/{id}/export: operator-only export of original bytes for local forwarding.
 - POST /api/events/{id}/replay: new delivery for the retained event. Use an Idempotency-Key.
 - GET /api/alerts: grouped format-change alerts with samples.
 - GET /api/baselines: schema baseline summaries.
@@ -29,7 +30,7 @@ The API requires a configured bearer token. Endpoints:
 - GET /api/bulk-replays or /api/bulk-replays/{id}: read replay jobs and progress.
 - POST /api/bulk-replays/{id}/start, /pause, /resume: controlled replay scheduling.
 
-Open the web console to inspect events and queue a replay. Format history compares observed shapes side by side, displays recent alert samples and supports baseline approval or reset. Optional OIDC sign-in uses a configured HTTPS issuer and signed ID tokens with viewer/operator roles, short-lived encrypted browser sessions and CSRF protection. Credentials and retained data are private. Delivery blocks private and metadata addresses by default and does not follow redirects.
+Open the web console to inspect events and queue a replay. Format history compares observed shapes side by side, displays recent alert samples and supports baseline approval or reset. Optional OIDC sign-in uses a configured HTTPS issuer and signed ID tokens with viewer/operator roles, short-lived encrypted browser sessions and CSRF protection. The local forwarding command accepts an operator API token, a loopback port and an event ID or search filters. Credentials and retained data are private. Delivery blocks private and metadata addresses by default and does not follow redirects.
 
 ## Public references
 
