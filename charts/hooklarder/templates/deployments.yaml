@@ -1,0 +1,105 @@
+{{- $root := . -}}
+{{- $ports := dict "intake" 3001 "api" 3002 "web" 3000 -}}
+{{- $secrets := .Values.secrets -}}
+{{- range $component, $count := .Values.replicas }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $root.Release.Name }}-{{ $component }}
+  labels:
+    {{- include "hooklarder.labels" (dict "root" $root "component" $component) | nindent 4 }}
+spec:
+  replicas: {{ $count }}
+  selector:
+    matchLabels:
+      {{- include "hooklarder.labels" (dict "root" $root "component" $component) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "hooklarder.labels" (dict "root" $root "component" $component) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          image: {{ if $root.Values.image.digest }}{{ printf "%s@%s" $root.Values.image.repository $root.Values.image.digest | quote }}{{ else }}{{ printf "%s:%s" $root.Values.image.repository (default $root.Chart.AppVersion $root.Values.image.tag) | quote }}{{ end }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          command: [node, {{ printf "dist/services/%s/main.js" $component | quote }}]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            {{- toYaml $root.Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: temporary
+              mountPath: /tmp
+          {{- if hasKey $ports $component }}
+          ports:
+            - name: http
+              containerPort: {{ get $ports $component }}
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          {{- end }}
+          env:
+            {{- if ne $component "web" }}
+            - name: MONGODB_DATABASE
+              value: {{ $root.Values.database | quote }}
+            {{- include "hooklarder.secretEnv" (dict "env" "MONGODB_URI" "secret" $secrets.storage "key" "uri") | nindent 12 }}
+            {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_ENCRYPTION_KEY" "secret" $secrets.storage "key" "encryptionKey") | nindent 12 }}
+            {{- end }}
+            {{- if or (eq $component "intake") (eq $component "courier") }}
+            {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_SOURCES" "secret" $secrets.sources "key" "sources") | nindent 12 }}
+            {{- end }}
+            {{- if eq $component "courier" }}
+            {{- include "hooklarder.secretEnv" (dict "env" "NATS_URL" "secret" $secrets.queue "key" "url") | nindent 12 }}
+            {{- end }}
+            {{- if eq $component "api" }}
+            {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_API_TOKEN" "secret" $secrets.api "key" "token") | nindent 12 }}
+            {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_VIEWER_TOKEN" "secret" $secrets.api "key" "viewerToken" "optional" (not $secrets.oidc)) | nindent 12 }}
+            {{- end }}
+            {{- if eq $component "web" }}
+            - name: API_INTERNAL_URL
+              value: {{ printf "http://%s-api:3002" $root.Release.Name | quote }}
+            - name: HOOKLARDER_WEB_ORIGIN
+              value: {{ $root.Values.publicOrigin | quote }}
+            {{- if $secrets.oidc }}
+            {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_WEB_OPERATOR_TOKEN" "secret" $secrets.api "key" "token") | nindent 12 }}
+            {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_WEB_VIEWER_TOKEN" "secret" $secrets.api "key" "viewerToken") | nindent 12 }}
+            {{- range $env, $key := dict "HOOKLARDER_OIDC_ISSUER" "issuer" "HOOKLARDER_OIDC_CLIENT_ID" "clientId" "HOOKLARDER_OIDC_CLIENT_SECRET" "clientSecret" "HOOKLARDER_SESSION_KEY" "sessionKey" }}
+            {{- include "hooklarder.secretEnv" (dict "env" $env "secret" $secrets.oidc "key" $key) | nindent 12 }}
+            {{- end }}
+            {{- range $env, $key := dict "HOOKLARDER_OIDC_SCOPE" "scope" "HOOKLARDER_OIDC_ROLE_CLAIM" "roleClaim" "HOOKLARDER_OIDC_CLIENT_AUTH" "clientAuth" }}
+            {{- include "hooklarder.secretEnv" (dict "env" $env "secret" $secrets.oidc "key" $key "optional" true) | nindent 12 }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+      volumes:
+        - name: temporary
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}
