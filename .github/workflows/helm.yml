@@ -6,6 +6,8 @@ on:
       - '.github/workflows/helm.yml'
       - 'charts/**'
       - 'scripts/test-helm.sh'
+      - 'scripts/kind-fixture.sh'
+      - 'scripts/demo-kind.sh'
       - 'tests/helm/**'
       - 'tests/fixtures/handler.mjs'
       - 'Dockerfile'
@@ -68,6 +70,7 @@ jobs:
           kubectl -n keda rollout status deployment/keda-metrics-apiserver --timeout=240s
           kubectl -n keda rollout status deployment/keda-admission --timeout=240s
       - run: bash scripts/test-helm.sh
+      - run: bash scripts/demo-kind.sh --ci
       - if: failure()
         run: |
           kubectl -n hooklarder-helm-test get pods,deployments,hpa,scaledobjects -o wide
