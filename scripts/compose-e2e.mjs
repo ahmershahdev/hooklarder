@@ -114,6 +114,21 @@ try {
     if (service === 'courier') assert.ok(matching.filter((request) => request.deliveryId === eventId).length >= 2);
     log('Recovered delivery after killing ' + service);
   }
+
+  const api = address('api', '3002');
+  const previewResponse = await fetch(api + '/api/bulk-replays/preview?source=test&rate=10', { method: 'POST', headers });
+  assert.equal(previewResponse.status, 201);
+  const preview = await previewResponse.json();
+  function replaySet(key) {
+    return compose('exec', '-T', '-e', 'HOOKLARDER_API_URL=http://api:3002', 'api',
+      'node', 'dist/services/courier/replay-set-main.js', '--saved-set', preview.id, '--run-key', key,
+      '--timeout-seconds', '60', '--poll-seconds', '1');
+  }
+  assert.match(replaySet('compose-success'), /Delivered: 5 Dead: 0 Skipped: 0 Handler errors: 0/);
+  assert.equal((await fetch(handler + '/fail-next', { method: 'POST' })).status, 204);
+  assert.throws(() => replaySet('compose-handler-error'), (error) =>
+    error.status === 1 && /Handler errors: 1/.test(error.stdout));
+  log('Saved set succeeded, then failed on a retried handler error');
 } finally {
   compose('down', '--volumes', '--remove-orphans');
   try {
