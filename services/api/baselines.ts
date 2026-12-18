@@ -15,7 +15,7 @@ function baselineId(value: string): string {
   return value.toLowerCase();
 }
 
-function limit(value: unknown): number {
+export function parseLimit(value: unknown): number {
   if (value === undefined) return 50;
   if (typeof value !== 'string' || !/^[1-9]\d{0,2}$/.test(value) || Number(value) > 100) {
     throw new BadRequestException('Limit must be between 1 and 100');
@@ -42,7 +42,7 @@ export class BaselineController {
 
   @Get()
   list(@Query('limit') count: unknown) {
-    return this.store.summaries(limit(count));
+    return this.store.summaries(parseLimit(count));
   }
 
   @Get(':id')
@@ -54,7 +54,7 @@ export class BaselineController {
 
   @Get(':id/observations')
   history(@Param('id') id: string, @Query('limit') count: unknown) {
-    return this.store.historySummaries(baselineId(id), limit(count));
+    return this.store.historySummaries(baselineId(id), parseLimit(count));
   }
 
   @Get(':id/observations/:eventId')

@@ -21,7 +21,7 @@ Target: 2027-11-07. Know about a changed payload before the handler breaks.
 - [x] Infer the shape of an event type, with optional, nullable and array fields
 - [x] Compare shapes and classify changes as compatible or breaking
 - [x] Baseline per source and event type, with approve and reset
-- [ ] Alerts that show the changed field with a before and after sample
+- [x] Alerts that show the changed field with a before and after sample
 - [ ] Accuracy tests on recorded provider payloads with known changes
 
 ## M3 Sources, filters and bulk replay
