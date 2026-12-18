@@ -3,4 +3,4 @@ Allow: /
 Disallow: /app
 Disallow: /api/
 Disallow: /auth/
-Sitemap: https://hooklarder.ahmershah.dev/sitemap.xml
+Sitemap: https://ahmershahdev.github.io/hooklarder/sitemap.xml

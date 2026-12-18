@@ -77,6 +77,12 @@ spec:
             {{- if or (eq $component "intake") (eq $component "courier") }}
             {{- include "hooklarder.secretEnv" (dict "env" "HOOKLARDER_SOURCES" "secret" $secrets.sources "key" "sources") | nindent 12 }}
             {{- end }}
+            {{- if eq $component "intake" }}
+            - name: HOOKLARDER_INTAKE_REQUESTS_PER_MINUTE
+              value: {{ $root.Values.intake.requestsPerMinute | quote }}
+            - name: HOOKLARDER_INTAKE_CONCURRENT
+              value: {{ $root.Values.intake.concurrent | quote }}
+            {{- end }}
             {{- if eq $component "courier" }}
             {{- include "hooklarder.secretEnv" (dict "env" "NATS_URL" "secret" $secrets.queue "key" "url") | nindent 12 }}
             {{- end }}

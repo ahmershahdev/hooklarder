@@ -21,16 +21,16 @@ encryption and OIDC settings.
 ```sh
 helm repo add hooklarder https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository
 helm repo update
-helm upgrade --install hooklarder hooklarder/hooklarder --version 1.0.0 \
+helm upgrade --install hooklarder hooklarder/hooklarder --version 1.0.1 \
   --namespace hooklarder --create-namespace --wait
 ```
 
 Create the Secrets in the release namespace before installing. The chart defaults to the signed release image
 in GHCR. If registry authentication is needed, configure `imagePullSecrets`. For an offline kind installation,
 download the OCI archive and Sigstore bundle from the
-[v1.0.0 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0).
+[v1.0.1 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.1).
 Verify and import them using the instructions in the release notes, then set `image.repository=hooklarder`,
-`image.tag=1.0.0` and `image.pullPolicy=Never` when installing the chart.
+`image.tag=1.0.1` and `image.pullPolicy=Never` when installing the chart.
 
 Build an image from the repository and load it into the cluster or upload it to a registry available to your cluster.
 For example, when using kind with an image named `hooklarder:local`:
@@ -49,6 +49,13 @@ For TLS ingress, provision a TLS Secret and an ingress controller, set `ingress.
 `ingress.tlsSecret`, and `publicOrigin` matching the HTTPS origin. The ingress directs `/hooks` to intake and the
 other paths to the web service, including authenticated API requests. All containers use a non-root user, restricted
 privileges, resource requests and limits, and a read-only root filesystem. No Kubernetes API access is required.
+
+Tune intake abuse protection with `intake.requestsPerMinute` and `intake.concurrent`. Each replica also enforces
+a global rate of four times the peer rate and returns 429 or 503 with retry hints under overload.
+
+See the [changelog](https://github.com/ahmershahdev/hooklarder/blob/main/CHANGELOG.md),
+[interface screenshots](https://github.com/ahmershahdev/hooklarder#screenshots) and
+[release verification instructions](https://github.com/ahmershahdev/hooklarder#container-image-releases).
 
 To autoscale couriers, install [KEDA](https://keda.sh/docs/2.21/deploy/) in the cluster and enable the NATS server's
 private JetStream monitoring endpoint. Set `autoscaling.enabled=true` and `autoscaling.monitoringEndpoint` to a

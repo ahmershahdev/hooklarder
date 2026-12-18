@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
   "additionalProperties": false,
-  "required": ["image", "imagePullSecrets", "replicas", "autoscaling", "database", "publicOrigin", "secrets", "resources", "ingress"],
+  "required": ["image", "imagePullSecrets", "replicas", "intake", "autoscaling", "database", "publicOrigin", "secrets", "resources", "ingress"],
   "definitions": {
     "name": { "type": "string", "minLength": 1, "maxLength": 253, "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" },
     "replicas": { "type": "integer", "minimum": 1, "maximum": 32 },
@@ -33,6 +33,13 @@
       "properties": {
         "intake": { "$ref": "#/definitions/replicas" }, "courier": { "$ref": "#/definitions/replicas" },
         "api": { "$ref": "#/definitions/replicas" }, "web": { "$ref": "#/definitions/replicas" }
+      }
+    },
+    "intake": {
+      "type": "object", "additionalProperties": false, "required": ["requestsPerMinute", "concurrent"],
+      "properties": {
+        "requestsPerMinute": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "concurrent": { "type": "integer", "minimum": 1, "maximum": 1000 }
       }
     },
     "autoscaling": {
