@@ -21,7 +21,7 @@ the first sign of a format change is still a broken handler.
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
 GitHub and generic SHA-256 HMAC signatures are verified before intake stores any data.
 The courier delivers stored webhooks through NATS JetStream with bounded retries and a dead-letter list.
-Replay and format detection are under development.
+The authenticated API can replay an individual stored event. Format detection is under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -70,6 +70,14 @@ Run `npm run start:courier` to publish and deliver stored events. Deliveries car
 `X-HookLarder-Event-ID` and a delivery identifier. Failed attempts are retried after 1 second, 5 seconds,
 30 seconds, 2 minutes and 10 minutes, then recorded as dead letters. List the latest 100 dead-letter records
 with `npm run dead-letters`.
+
+### Replay API
+
+Set the MongoDB settings and a randomly generated URL-safe `HOOKLARDER_API_TOKEN` of 32 or more characters.
+Run `npm run start:api` (port 3002 by default, configurable through `API_PORT`). Send a POST request to
+`/api/events/<event-id>/replay` with `Authorization: Bearer <token>` and no body.
+An optional `Idempotency-Key` header makes retries of the same replay request return the same delivery ID.
+Use HTTPS when exposing the API through a reverse proxy.
 
 ## Stack
 
