@@ -23,7 +23,8 @@
     "dev:web": "vite --config services/web/vite.config.ts",
     "preview:web": "vite preview --config services/web/vite.config.ts",
     "start:web": "node dist/services/web/main.js",
-    "forward": "node dist/services/courier/forward-main.js"
+    "forward": "node dist/services/courier/forward-main.js",
+    "replay:set": "node dist/services/courier/replay-set-main.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

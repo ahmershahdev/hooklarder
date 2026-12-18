@@ -8,6 +8,7 @@ it('requires a preview and valid state transition for bulk replays', async () =>
   const job = { id, status: 'preview' };
   const store = {
     preview: vi.fn().mockResolvedValue(job), get: vi.fn().mockResolvedValue(job),
+    runSaved: vi.fn().mockResolvedValue({ ...job, status: 'running' }), result: vi.fn().mockResolvedValue(job),
     list: vi.fn().mockResolvedValue([job]), transition: vi.fn().mockResolvedValueOnce({ ...job, status: 'running' })
       .mockResolvedValueOnce(null),
   };
@@ -23,6 +24,11 @@ it('requires a preview and valid state transition for bulk replays', async () =>
     expect((await post('/' + id + '/start')).status).toBe(200);
     expect(store.transition).toHaveBeenCalledWith(id, 'preview', 'running');
     expect((await post('/' + id + '/resume')).status).toBe(409);
+    expect((await post('/' + id + '/run')).status).toBe(400);
+    expect((await fetch(url + '/' + id + '/run', { method: 'POST',
+      headers: { ...headers, 'idempotency-key': 'task-run' } })).status).toBe(202);
+    expect(store.runSaved).toHaveBeenCalledWith(id, 'task-run');
+    expect((await fetch(url + '/' + id + '/result', { headers })).status).toBe(200);
   } finally {
     await app.close();
   }

@@ -198,6 +198,13 @@ The local command preserves stable event IDs, reports handler status, and exits 
 Local forwarding is for debugging and does not enqueue a centrally tracked replay. Use the API replay
 endpoint for durable courier delivery. Run `npm run forward -- --help` for all supported filters.
 
+### Replay a saved set
+
+Create a bulk replay preview, then run `npm run replay:set -- --saved-set <preview-id>` with the operator API
+URL and token set. A new run uses the preview's immutable event snapshot. Supply `--run-key` to reuse the
+same run on retries. The command waits for all delivery outcomes and exits nonzero for an empty set,
+expired events, handler errors (including unsuccessful attempts before a retry succeeds), or timeout.
+
 ### Destination protection
 
 Courier accepts only HTTP and HTTPS destinations. It resolves and checks every returned
