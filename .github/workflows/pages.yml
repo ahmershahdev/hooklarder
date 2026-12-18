@@ -44,7 +44,7 @@ jobs:
       - run: npm run build:site
         if: github.event_name == 'pull_request'
         env:
-          HOOKLARDER_SITE_URL: https://hooklarder.ahmershah.dev
+          HOOKLARDER_SITE_URL: http://hooklarder.ahmershah.dev
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main'
         with:
