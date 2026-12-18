@@ -14,6 +14,9 @@ COPY services ./services
 RUN --mount=type=cache,target=/root/.npm npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0
+LABEL org.opencontainers.image.source="https://github.com/ahmershahdev/hooklarder" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.url="https://hooklarder.ahmershah.dev"
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /app/package.json ./
