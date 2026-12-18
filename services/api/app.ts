@@ -11,10 +11,12 @@ import { BASELINES, BaselineController, parseLimit, type BaselinePort } from './
 
 import { BULK, BulkController, type BulkPort } from './bulk.js';
 import { SEARCH, SearchController, type SearchPort } from './search.js';
+import type { MongoEventStore } from '../../packages/storage/events.js';
 import type { AlertStore } from '../../packages/storage/alerts.js';
 
 const STORE = Symbol('DeliveryStore');
 const ALERTS = Symbol('AlertStore');
+const DUPLICATES = Symbol('Duplicates');
 type ReplayStore = Pick<DeliveryStore, 'replay'>;
 
 @Controller('api/events')
@@ -52,16 +54,27 @@ class AlertController {
   }
 }
 
+@Controller('api/duplicates')
+class DuplicateController {
+  constructor(@Inject(DUPLICATES) private readonly store: Pick<MongoEventStore, 'listDuplicates'>) {}
+
+  @Get()
+  list(@Query('limit') count: unknown) {
+    return this.store.listDuplicates(parseLimit(count));
+  }
+}
+
 export async function createApi(store: ReplayStore, token: string, requestsPerMinute = 120,
-  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>, search?: SearchPort, bulk?: BulkPort): Promise<INestApplication> {
+  baselines?: BaselinePort, alerts?: Pick<AlertStore, 'list'>, search?: SearchPort, bulk?: BulkPort, duplicates?: Pick<MongoEventStore, 'listDuplicates'>): Promise<INestApplication> {
   const security = apiSecurity(token, requestsPerMinute);
 
   @Module({
     controllers: [ReplayController, ...(baselines ? [BaselineController] : []), ...(alerts ? [AlertController] : []),
-      ...(search ? [SearchController] : []), ...(bulk ? [BulkController] : [])],
+      ...(search ? [SearchController] : []), ...(bulk ? [BulkController] : []), ...(duplicates ? [DuplicateController] : [])],
     providers: [{ provide: STORE, useValue: store }, ...(baselines ? [{ provide: BASELINES, useValue: baselines }] : []),
       ...(alerts ? [{ provide: ALERTS, useValue: alerts }] : []), ...(search ? [{ provide: SEARCH, useValue: search }] : []),
-      ...(bulk ? [{ provide: BULK, useValue: bulk }] : [])],
+      ...(bulk ? [{ provide: BULK, useValue: bulk }] : []),
+      ...(duplicates ? [{ provide: DUPLICATES, useValue: duplicates }] : [])],
   })
   class ApiModule {}
 

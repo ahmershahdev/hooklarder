@@ -8,6 +8,7 @@ if (!uri) throw new Error('MONGODB_URI is required');
 
 const sources = loadSources(process.env.HOOKLARDER_SOURCES);
 const store = await connectEvents(uri, process.env.MONGODB_DATABASE ?? 'hooklarder');
+await store.initializeDedup(sources);
 const app = await createIntake(store, sources);
 app.enableShutdownHooks();
 await app.listen(parsePort(process.env.INTAKE_PORT, 3001), '0.0.0.0');
