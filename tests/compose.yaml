@@ -1,0 +1,12 @@
+services:
+  handler:
+    build: .
+    image: ${HOOKLARDER_IMAGE:-hooklarder:local}
+    command: ["node", "/fixture/handler.mjs"]
+    volumes:
+      - ./tests/fixtures/handler.mjs:/fixture/handler.mjs:ro
+    ports:
+      - "127.0.0.1:0:3000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

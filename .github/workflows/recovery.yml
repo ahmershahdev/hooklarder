@@ -1,0 +1,43 @@
+name: Recovery
+
+on:
+  pull_request:
+    paths: &recovery-paths
+      - '.github/workflows/recovery.yml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'docker/**'
+      - 'services/intake/**'
+      - 'services/courier/**'
+      - 'services/api/**'
+      - 'packages/config/**'
+      - 'packages/storage/**'
+      - 'scripts/compose-e2e.mjs'
+      - 'tests/**'
+      - 'package*.json'
+      - 'tsconfig*.json'
+  push:
+    branches: [main]
+    paths: *recovery-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run test:compose

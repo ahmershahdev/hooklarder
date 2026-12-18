@@ -18,7 +18,8 @@
     "start:intake": "node dist/services/intake/main.js",
     "start:courier": "node dist/services/courier/main.js",
     "dead-letters": "node dist/services/courier/dead-letters.js",
-    "start:api": "node dist/services/api/main.js"
+    "start:api": "node dist/services/api/main.js",
+    "test:compose": "node scripts/compose-e2e.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

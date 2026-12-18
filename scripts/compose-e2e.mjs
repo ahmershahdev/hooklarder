@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomBytes } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { env } from 'node:process';
+import { log } from 'node:console';
+
+const project = 'hooklarder-test-' + randomBytes(6).toString('hex');
+const image = 'hooklarder-test:' + project;
+const secret = randomBytes(32).toString('hex');
+const token = randomBytes(32).toString('hex');
+const environment = {
+  ...env,
+  HOOKLARDER_IMAGE: image,
+  MONGO_ADMIN_PASSWORD: randomBytes(32).toString('hex'),
+  MONGO_APP_PASSWORD: randomBytes(32).toString('hex'),
+  NATS_PASSWORD: randomBytes(32).toString('hex'),
+  HOOKLARDER_API_TOKEN: token,
+  HOOKLARDER_SOURCES: JSON.stringify({
+    test: { provider: 'generic', secret, target: 'http://handler:3000/webhook', allowPrivate: true },
+  }),
+  INTAKE_HOST_PORT: '0',
+  API_HOST_PORT: '0',
+};
+
+function compose(...args) {
+  return execFileSync('docker', ['compose', '-p', project, '-f', 'compose.yaml', '-f', 'tests/compose.yaml', ...args],
+    { env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 360_000 }).trim();
+}
+
+async function waitFor(check, description, timeout = 100_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch {
+      // The service may still be restarting.
+    }
+    await delay(1000);
+  }
+  throw new Error('Timed out waiting for ' + description);
+}
+
+const address = (service, port) => 'http://' + compose('port', service, port);
+const fetch = globalThis.fetch;
+
+async function status(id) {
+  return compose('exec', '-T', '-e', 'HOOKLARDER_TEST_DELIVERY_ID=' + id, 'mongo', 'mongosh', '--quiet', 'hooklarder', '--eval',
+    'db.auth("hooklarder", process.env.MONGO_APP_PASSWORD); print(db.deliveries.findOne({_id: process.env.HOOKLARDER_TEST_DELIVERY_ID})?.status)');
+}
+
+try {
+  compose('build', 'intake');
+  compose('up', '--no-build', '-d', '--wait');
+  const intake = address('intake', '3001');
+  const api = address('api', '3002');
+  const handler = address('handler', '3000');
+  const hookUrl = intake + '/hooks/test';
+  const headers = { authorization: 'Bearer ' + token };
+  const received = async () => (await fetch(handler + '/received')).json();
+
+  for (const service of ['courier', 'intake', 'api', 'nats', 'mongo']) {
+    await waitFor(async () => (await fetch(hookUrl)).status === 404, 'intake readiness');
+    await waitFor(async () => (await fetch(api + '/api/events/invalid/replay')).status === 401, 'API readiness');
+    assert.equal((await fetch(handler + '/hold', { method: 'POST' })).status, 204);
+    const body = Buffer.from(JSON.stringify({ interruptedService: service }) + '\n');
+    const signature = 'sha256=' + createHmac('sha256', secret).update(body).digest('hex');
+    const response = await fetch(hookUrl, {
+      method: 'POST', headers: { 'x-hooklarder-signature': signature, 'content-type': 'application/json' }, body,
+    });
+    assert.equal(response.status, 201);
+    const { id: eventId } = await response.json();
+    await waitFor(async () => (await received()).some((request) => request.eventId === eventId), 'in-flight delivery');
+    compose('kill', service);
+    await fetch(handler + '/release', { method: 'POST' });
+    compose('start', service);
+    await waitFor(async () => (await status(eventId)).endsWith('delivered'), 'original delivery recovery');
+
+    const replay = await waitFor(async () => {
+      const result = await fetch(api + '/api/events/' + eventId + '/replay', {
+        method: 'POST', headers: { ...headers, 'idempotency-key': 'after-' + service },
+      });
+      return result.status === 202 ? result.json() : undefined;
+    }, 'replay acceptance');
+    assert.notEqual(replay.id, eventId);
+    await waitFor(async () => (await status(replay.id)).endsWith('delivered'), 'replay delivery');
+    const matching = (await received()).filter((request) => request.eventId === eventId);
+    assert.ok(matching.some((request) => request.deliveryId === eventId));
+    assert.ok(matching.some((request) => request.deliveryId === replay.id));
+    assert.ok(matching.every((request) => request.body === body.toString('base64')));
+    if (service === 'courier') assert.ok(matching.filter((request) => request.deliveryId === eventId).length >= 2);
+    log('Recovered delivery after killing ' + service);
+  }
+} finally {
+  compose('down', '--volumes', '--remove-orphans');
+  try {
+    execFileSync('docker', ['image', 'rm', image], { stdio: 'ignore' });
+  } catch {
+    // The build may have failed before creating an image.
+  }
+}

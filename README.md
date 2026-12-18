@@ -21,7 +21,8 @@ the first sign of a format change is still a broken handler.
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
 GitHub and generic SHA-256 HMAC signatures are verified before intake stores any data.
 The courier delivers stored webhooks through NATS JetStream with bounded retries and a dead-letter list.
-The authenticated API can replay an individual stored event. Format detection is under development.
+The authenticated API can replay an individual stored event. Docker Compose runs the receive, store, deliver
+and replay services locally. Format detection is under development.
 The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
@@ -78,6 +79,19 @@ Run `npm run start:api` (port 3002 by default, configurable through `API_PORT`).
 `/api/events/<event-id>/replay` with `Authorization: Bearer <token>` and no body.
 An optional `Idempotency-Key` header makes retries of the same replay request return the same delivery ID.
 Use HTTPS when exposing the API through a reverse proxy.
+
+### Docker Compose
+
+Copy `.env.example` to `.env` and supply unique randomly generated URL-safe values for the MongoDB
+administrator and application passwords, NATS password, and API token. Configure `HOOKLARDER_SOURCES`
+as a JSON object with source signing secrets and handler destinations.
+
+Run `docker compose up --build -d`. MongoDB and JetStream use persistent volumes and internal authentication.
+Intake and the API bind to loopback ports 3001 and 3002 by default.
+To stop the stack while keeping its data, run `docker compose down`.
+
+The isolated recovery test environment generates its own credentials and exercises delivery and replay
+while restarting every service. Run it with `npm run test:compose`.
 
 ## Stack
 
