@@ -127,6 +127,14 @@ Use ISO timestamps and a JSON pointer for `field`, such as `/data/object/amount`
 may be a JSON scalar or a string. Results include the latest delivery status, event type, and body size.
 Use `limit` (up to 100) and the returned `nextCursor` to page through events.
 
+### Bulk replay
+
+Create a preview with `POST /api/bulk-replays/preview` and event-search filters plus an optional
+`rate` of 1 to 10 events per second. A preview snapshots up to 500 matching events without enqueueing them.
+Start, pause or resume it with POST requests to `/api/bulk-replays/<id>/start`, `/pause` or `/resume`.
+Pause stops new scheduling after any in-flight operation. Use `GET /api/bulk-replays/<id>` to see
+scheduled and skipped events and the job status.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,
