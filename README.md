@@ -142,6 +142,13 @@ Generic callers may supply an `X-HookLarder-Provider-Event-ID` header. Duplicate
 and `duplicate: true` after recording the dropped request. The original event remains immutable.
 `GET /api/duplicates` lists dropped deliveries and their reason.
 
+### Payload encryption
+
+Set the same base64-encoded 32-byte `HOOKLARDER_ENCRYPTION_KEY` for intake, courier and API.
+Newly stored raw bodies are encrypted with AES-256-GCM using unique nonces. Authentication binds the
+ciphertext to its event ID and source. The original bytes are recovered for replay and format detection.
+Historical plaintext events remain readable. Preserve the encryption key when backing up stored events.
+
 ## Stack
 
 Node.js 24, TypeScript, NestJS 12, MongoDB, NATS JetStream, React, Vite, Vitest, Playwright, Helm, Tekton, kind,

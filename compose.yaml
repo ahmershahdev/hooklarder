@@ -8,6 +8,7 @@ x-app: &app
   tmpfs: [/tmp]
 
 x-mongo: &mongo-env
+  HOOKLARDER_ENCRYPTION_KEY: ${HOOKLARDER_ENCRYPTION_KEY:?Set HOOKLARDER_ENCRYPTION_KEY}
   MONGODB_URI: mongodb://hooklarder:${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}@mongo:27017/hooklarder
 
 services:

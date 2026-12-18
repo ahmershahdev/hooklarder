@@ -26,6 +26,7 @@ const environment = {
   MONGO_APP_PASSWORD: randomBytes(32).toString('hex'),
   NATS_PASSWORD: randomBytes(32).toString('hex'),
   HOOKLARDER_API_TOKEN: token,
+  HOOKLARDER_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
   HOOKLARDER_SOURCES: JSON.stringify({
     test: { provider: 'generic', secret, target: 'http://handler:3000/webhook', allowPrivate: true },
   }),

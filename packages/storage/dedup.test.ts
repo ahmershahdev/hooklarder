@@ -1,6 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { readEventBody } from './encryption.js';
 import { dedupKey } from './dedup.js';
 import { MongoEventStore, type StoredEvent } from './events.js';
 import type { SourceConfig } from '../config/sources.js';
@@ -50,6 +51,21 @@ describe.skipIf(!uri)('MongoDB duplicate detection', () => {
     expect(results.filter((result) => result?.duplicate)).toHaveLength(1);
     expect(await store.events.countDocuments()).toBe(1);
     expect(await store.listDuplicates()).toMatchObject([{ eventId: results[0]?.id, reason: 'provider-id' }]);
+  });
+
+  it('stores ciphertext using the reserved identifier and returns the original body', async () => {
+    const key = randomBytes(32);
+    const encrypted = new MongoEventStore(client, db.databaseName, key);
+    const first = event('{"secret":"fixture"}', 'encrypted');
+    const retry = event('{ }', 'encrypted');
+    const results = await Promise.all([
+      encrypted.insert(first, dedupKey(first, source)), encrypted.insert(retry, dedupKey(retry, source)),
+    ]);
+    const stored = await encrypted.events.findOne({ _id: results[0]!.id });
+    expect(stored?.encryption).toBeDefined();
+    expect(readEventBody(stored!, key)).toEqual(Buffer.from(results[0]?.duplicate ? '{ }' : '{"secret":"fixture"}'));
+    expect(stored?.body.value()).not.toEqual(first.body.value());
+    expect(await encrypted.events.countDocuments()).toBe(1);
   });
 
   it('discovers identifiers for events stored before duplicate detection was added', async () => {

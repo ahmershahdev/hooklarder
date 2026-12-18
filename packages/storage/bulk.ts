@@ -41,11 +41,11 @@ export class BulkStore {
   private readonly search: EventSearch;
   private readonly deliveries: DeliveryStore;
 
-  constructor(database: Db) {
+  constructor(database: Db, key?: Buffer) {
     this.jobs = database.collection<BulkJob>('bulkReplays', {
       writeConcern: { w: 'majority', journal: true, wtimeoutMS: 5000 },
     });
-    this.search = new EventSearch(database);
+    this.search = new EventSearch(database, key);
     this.deliveries = new DeliveryStore(database);
   }
 

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AlertStore } from './alerts.js';
@@ -59,6 +59,19 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
           { path: ['old'], severity: 'breaking', beforeSample: { json: 'true' }, afterSample: { present: false } },
         ],
       },
+    }]);
+  });
+
+  it('encrypts samples at rest and decrypts the same alerts for readers', async () => {
+    const encrypted = new AlertStore(db, randomBytes(32));
+    await observe({ id: 1 }, 1);
+    const changed = await observe({ id: 'fixture' }, 2);
+    await encrypted.scan();
+    const stored = await db.collection<{ _id: string; changes: unknown[]; encryptedChanges?: unknown }>('schemaInspections').findOne({ _id: changed._id });
+    expect(stored?.changes).toEqual([]);
+    expect(stored?.encryptedChanges).toBeDefined();
+    expect(await encrypted.list()).toMatchObject([{
+      first: { changes: [{ beforeSample: { json: '1' }, afterSample: { json: '"fixture"' } }] },
     }]);
   });
 

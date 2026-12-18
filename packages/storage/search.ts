@@ -64,7 +64,7 @@ function fieldValue(payload: unknown, path: string[]): unknown {
 type SearchEvent = StoredEvent & { latest: Pick<Delivery, '_id' | 'status' | 'attempts'>[] };
 
 export class EventSearch {
-  constructor(private readonly database: Db) {}
+  constructor(private readonly database: Db, private readonly key?: Buffer) {}
 
   async list(filters: EventFilters, limit = 50): Promise<EventPage> {
     const match: Filter<StoredEvent> = {};
@@ -99,7 +99,7 @@ export class EventSearch {
       scanned++;
       bytes += event.body.value().byteLength;
       let payload: unknown;
-      try { payload = parseEventBody(event); } catch { payload = undefined; }
+      try { payload = parseEventBody(event, this.key); } catch { payload = undefined; }
       const eventType = getEventType(event, payload);
       if (filters.eventType && filters.eventType !== eventType) continue;
       if (filters.field && fieldValue(payload, filters.field) !== filters.value) continue;

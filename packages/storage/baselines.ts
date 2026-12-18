@@ -77,7 +77,7 @@ export class BaselineStore {
   readonly observations: Collection<ObservationRecord>;
   private readonly events: Collection<StoredEvent>;
 
-  constructor(database: Db) {
+  constructor(database: Db, private readonly key?: Buffer) {
     this.baselines = database.collection<BaselineRecord>('schemaBaselines', { writeConcern });
     this.observations = database.collection<ObservationRecord>('schemaObservations', { writeConcern });
     this.events = database.collection<StoredEvent>('events');
@@ -109,7 +109,7 @@ export class BaselineStore {
     let payload: unknown;
     let shape: string;
     try {
-      payload = parseEventBody(event);
+      payload = parseEventBody(event, this.key);
       shape = JSON.stringify(inferShape(payload));
       if (Buffer.byteLength(shape) > 6 * 1024 * 1024) throw new RangeError('Shape exceeds storage limit');
     } catch {
