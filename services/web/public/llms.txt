@@ -1,0 +1,12 @@
+# HookLarder
+
+> Self-hosted webhook archival, format-change detection, and replay.
+
+HookLarder verifies incoming webhook signatures, stores original bytes, tracks delivery attempts, learns payload shapes, and replays retained events.
+
+- [Home](https://hooklarder.ahmershah.dev/): Product overview.
+- [Documentation](https://hooklarder.ahmershah.dev/docs/): Installation and source configuration.
+- [Source and README](https://github.com/ahmershahdev/hooklarder): Source code and current API details.
+- [Full reference](https://hooklarder.ahmershah.dev/llms-full.txt): Concise installation and API guide.
+
+Private event payloads are available only through an authenticated, self-hosted instance.

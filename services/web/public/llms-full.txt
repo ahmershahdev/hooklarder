@@ -1,0 +1,37 @@
+# HookLarder
+
+HookLarder keeps incoming webhooks, detects payload format changes, and replays retained events on demand. It is an open-source, self-hosted tool for developers.
+
+## Architecture
+
+Intake verifies signatures over exact raw bytes and only acknowledges durably stored events. MongoDB stores events, delivery state, schema baselines and alerts. NATS JetStream queues at-least-once delivery. Courier uses bounded retries and stable event identifiers. API and web console inspect and replay retained events. Stored bodies use AES-256-GCM; source policies control redaction and retention.
+
+## Install
+
+Clone https://github.com/ahmershahdev/hooklarder and copy .env.example to .env. Configure unique MongoDB administration and application passwords, NATS password, and a URL-safe API bearer token. Generate a base64-encoded 32-byte HOOKLARDER_ENCRYPTION_KEY and preserve it for backups. Set HOOKLARDER_WEB_ORIGIN to the browser-facing origin.
+
+Set HOOKLARDER_SOURCES to a JSON object identifying providers, signing secrets and handler destinations. Provider values are github, generic, stripe, shopify and standard. Configure previousSecrets for rotation, redactFields for JSON pointer redaction, retentionDays for payload expiration, and allowPrivate only when explicitly needed.
+
+Run docker compose up -d --build. Local defaults: web on port 3000, intake on port 3001, API on port 3002. Expose webhook intake through a TLS reverse proxy when receiving outside traffic.
+
+## Use
+
+POST /hooks/{source} on intake accepts a verified webhook of up to 1 MiB. Duplicates are detected by provider ID or body hash.
+
+The API requires a configured bearer token. Endpoints:
+- GET /api/events: filter by source, type, time, status, or scalar payload field; paginate with the cursor.
+- GET /api/events/{id}: redacted JSON and delivery attempt history.
+- POST /api/events/{id}/replay: new delivery for the retained event. Use an Idempotency-Key.
+- GET /api/alerts: grouped format-change alerts with samples.
+- GET /api/baselines: schema baseline summaries.
+- GET /api/duplicates: duplicate records.
+- POST /api/bulk-replays/preview: create a preview of matching retained events.
+- GET /api/bulk-replays or /api/bulk-replays/{id}: read replay jobs and progress.
+- POST /api/bulk-replays/{id}/start, /pause, /resume: controlled replay scheduling.
+
+Open the web console to inspect events and queue a replay. Credentials and retained data are private. Delivery blocks private and metadata addresses by default and does not follow redirects.
+
+## Public references
+
+Documentation: https://hooklarder.ahmershah.dev/docs/
+Source and current configuration: https://github.com/ahmershahdev/hooklarder
