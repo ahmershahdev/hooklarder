@@ -40,3 +40,6 @@ For pipeline regression tests, the Tekton replay task takes a saved set ID, an a
 
 Documentation: https://hooklarder.ahmershah.dev/docs/
 Source and current configuration: https://github.com/ahmershahdev/hooklarder
+Release packages: https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0
+Helm repository: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository
+Kubernetes deployments use existing MongoDB and NATS JetStream, referenced Secrets, optional TLS ingress and KEDA queue-depth autoscaling. The release includes a signed multi-architecture OCI archive with SBOMs and a Sigstore bundle for offline installation.

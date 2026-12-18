@@ -10,7 +10,7 @@ kubectl -n "$namespace" create secret generic hooklarder-api --from-literal=toke
 kubectl -n "$namespace" create configmap fixture-api --from-file=server.mjs=tests/tekton-fixture.mjs
 kubectl -n "$namespace" apply -f tests/tekton-fixture.yaml
 kubectl -n "$namespace" rollout status deployment/fixture-api --timeout=120s
-kubectl -n "$namespace" apply -f tekton/hooklarder-replay.yaml
+kubectl -n "$namespace" apply -f tekton/hooklarder-replay/hooklarder-replay.yaml
 
 run_task() {
   local name="$1" id="$2"

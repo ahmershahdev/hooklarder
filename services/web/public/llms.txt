@@ -7,6 +7,7 @@ HookLarder verifies incoming webhook signatures, stores original bytes, tracks d
 - [Home](https://hooklarder.ahmershah.dev/): Product overview.
 - [Documentation](https://hooklarder.ahmershah.dev/docs/): Installation and source configuration.
 - [Source and README](https://github.com/ahmershahdev/hooklarder): Source code and current API details.
+- [Release packages](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0): Versioned Helm chart and signed images.
 - [Full reference](https://hooklarder.ahmershah.dev/llms-full.txt): Concise installation and API guide.
 
 Private event payloads are available only through an authenticated, self-hosted instance.
