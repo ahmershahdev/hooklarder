@@ -60,14 +60,15 @@ export async function forwardEvents(client: ApiClient, options: ForwardOptions, 
     return { delivered, failed };
   }
   const params = new URLSearchParams(options.filters);
-  for (let pages = 0; pages < 100 && delivered + failed < options.limit; pages++) {
+  for (let pageNumber = 1; ; pageNumber++) {
     params.set('limit', String(Math.min(100, options.limit - delivered - failed)));
     const page = await client.request<EventPage>('/api/events?' + params);
     for (const event of page.events) await forward(event.id);
     if (!page.nextCursor) return { delivered, failed };
     if (page.nextCursor === params.get('cursor')) throw new Error('API returned a repeated cursor');
+    if (pageNumber === 100 || delivered + failed >= options.limit) {
+      return { delivered, failed, nextCursor: page.nextCursor };
+    }
     params.set('cursor', page.nextCursor);
   }
-  const nextCursor = params.get('cursor');
-  return { delivered, failed, ...(nextCursor ? { nextCursor } : {}) };
 }

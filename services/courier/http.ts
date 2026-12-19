@@ -30,7 +30,9 @@ async function lookupWithDeadline(host: string): Promise<{ address: string }[]> 
 
 async function resolveHost(host: string, allowPrivate: boolean): Promise<string> {
   const addresses = isIP(host) ? [{ address: host }] : await lookupWithDeadline(host);
-  if (!addresses.length || (!allowPrivate && addresses.some(({ address }) => !publicAddress(address)))) {
+  if (!addresses.length) throw new Error('Destination address is blocked');
+  const blocked = !allowPrivate && addresses.some(({ address }) => !publicAddress(address));
+  if (blocked) {
     throw new Error('Destination address is blocked');
   }
   return addresses[0]!.address;

@@ -23,6 +23,7 @@ describe('event search filter validation', () => {
     expect(parseEventFilters({ from: '2026-01-01', to: '2026-01-02' })).toEqual({
       from: new Date('2026-01-01'), to: new Date('2026-01-02'),
     });
+    expect(parseEventFilters({ field: '/note', value: 'plain text' })).toEqual({ field: ['note'], value: 'plain text' });
   });
 });
 

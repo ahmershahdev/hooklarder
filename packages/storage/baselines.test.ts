@@ -64,6 +64,7 @@ describe.skipIf(!uri)('MongoDB schema baselines', () => {
     const original = event('source', 'payment', { id: 1 });
     const changed = event('source', 'payment', { id: '1' });
     await store.observe(original);
+    await store.observe(original);
     await store.observe(changed);
     const baseline = (await store.list())[0]!;
     expect(baseline.eventId).toBe(original._id);

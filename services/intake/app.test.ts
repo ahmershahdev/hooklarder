@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { createConnection } from 'node:net';
 import { loadSources } from '../../packages/config/sources.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -45,6 +46,24 @@ describe('intake', () => {
     try { expect((await signedRequest(url, '{}')).status).toBe(503); }
     finally { claim.mockRestore(); }
     expect(insert).toHaveBeenCalledOnce();
+  });
+
+  it('verifies an empty HTTP request without a content length or transfer encoding', async () => {
+    const insert = vi.fn<EventStore['insert']>().mockResolvedValue(undefined);
+    const url = new URL(await start(insert));
+    const signature = 'sha256=' + createHmac('sha256', 'fixture').update('').digest('hex');
+    const response = await new Promise<string>((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      const socket = createConnection({ host: '127.0.0.1', port: Number(url.port) }, () => {
+        socket.write(`POST ${url.pathname} HTTP/1.1\r\nHost: ${url.host}\r\nX-Hub-Signature-256: ${signature}\r\nConnection: close\r\n\r\n`);
+      });
+      socket.on('data', (chunk) => chunks.push(chunk));
+      socket.once('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      socket.once('error', reject);
+      socket.setTimeout(3000, () => socket.destroy(new Error('HTTP fixture timed out')));
+    });
+    expect(response).toMatch(/^HTTP\/1\.1 201/);
+    expect(insert.mock.calls[0]?.[0].body.value()).toEqual(Buffer.alloc(0));
   });
   it('stores exact bytes and headers before acknowledging', async () => {
     const body = Buffer.from([0xff, 0, 0x7b, 0x20, 0x7d, 0x0a]);

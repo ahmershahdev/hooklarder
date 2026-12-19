@@ -61,7 +61,7 @@ function sample(payload: unknown, path: Path, preferred: string[]): Sample {
   if (payload === undefined) return { available: false };
   let first: Sample | undefined;
   for (const value of valuesAt(payload, path)) {
-    const json = JSON.stringify(value) ?? 'null';
+    const json = JSON.stringify(value);
     const rendered: Sample = { available: true, present: true, json: json.slice(0, 1024), truncated: json.length > 1024 };
     first ??= rendered;
     const kind = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;

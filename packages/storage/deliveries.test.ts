@@ -95,5 +95,6 @@ describe.skipIf(!uri)('MongoDB delivery outbox', () => {
     const queued = (await store.deliveries.findOne({ _id: eventId }))!;
     expect(await store.finish(queued, { status: 'delivered' })).toBe(false);
     expect(await store.getEvent(eventId)).toMatchObject({ _id: eventId });
+    expect(await store.getEvent(randomUUID())).toBeNull();
   });
 });

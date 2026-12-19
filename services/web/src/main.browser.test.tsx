@@ -49,6 +49,7 @@ it('renders a connection failure and supports token sign-in recovery', async () 
     if (path === '/auth/session') return json({ mode: 'token' });
     if (path === '/api/events?limit=1') return ++attempts === 1 ? json({}, 401)
       : json({ events: [] }, 200, { 'X-HookLarder-Role': 'viewer' });
+    if (path.startsWith('/api/baselines') || path.startsWith('/api/alerts')) return json([]);
     return json({ events: [] });
   }));
   await connect();
@@ -56,6 +57,8 @@ it('renders a connection failure and supports token sign-in recovery', async () 
   await page.getByRole('button', { name: 'Open workspace' }).click();
   await expect.element(page.getByText('Viewer access')).toBeVisible();
   await expect.element(page.getByText('No matching events.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Format history' }).click();
+  await expect.element(page.getByText(/No baselines yet/)).toBeVisible();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await expect.element(page.getByLabelText('API access token')).toBeVisible();
 });
