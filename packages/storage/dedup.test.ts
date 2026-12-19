@@ -22,6 +22,27 @@ it('prefers a provider identifier and falls back to an exact byte hash', () => {
   expect(dedupKey(event('{}'), source).reason).toBe('body-hash');
 });
 
+it.each([
+  ['generic', ['x-hooklarder-provider-event-id', 'fixture']],
+  ['shopify', ['x-shopify-event-id', 'fixture']],
+  ['shopify', ['x-shopify-webhook-id', 'fixture']],
+  ['standard', ['webhook-id', 'fixture']],
+] as const)('uses the %s provider identifier', (provider, rawHeaders) => {
+  expect(dedupKey({ ...event('{}'), rawHeaders: [...rawHeaders] }, { provider, secret: 'fixture' }).reason)
+    .toBe('provider-id');
+});
+
+it.each(['{}', 'null', '{"id":42}', 'invalid'])('uses the body hash when Stripe lacks a valid identifier', (body) => {
+  expect(dedupKey(event(body), { provider: 'stripe', secret: 'fixture' }).reason).toBe('body-hash');
+});
+
+it('uses the Stripe payload identifier and falls back for unconfigured providers and malformed identifiers', () => {
+  expect(dedupKey(event('{"id":"evt_fixture"}'), { provider: 'stripe', secret: 'fixture' }).reason).toBe('provider-id');
+  expect(dedupKey(event('{}')).reason).toBe('body-hash');
+  expect(dedupKey(event('{}', 'invalid id'), source).reason).toBe('body-hash');
+  expect(dedupKey(event('{}', 'x'.repeat(257)), source).reason).toBe('body-hash');
+});
+
 describe.skipIf(!uri)('MongoDB duplicate detection', () => {
   let client: MongoClient;
   let db: Db;

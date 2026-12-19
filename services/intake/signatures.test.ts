@@ -44,6 +44,8 @@ describe('additional providers and rotating secrets', () => {
     expect(verifySignature(config, body, ['Stripe-Signature', header], now - 301)).toBe(false);
     expect(verifySignature(config, body, ['Stripe-Signature', header + ',t=' + now], now)).toBe(false);
     expect(verifySignature(config, body, ['Stripe-Signature', header.replace('v1=', 'v0=')], now)).toBe(false);
+    expect(verifySignature(config, body, [], now)).toBe(false);
+    expect(verifySignature(config, body, ['Stripe-Signature', 't=,v1=' + sign(now + '.', secret, 'hex')], now)).toBe(false);
   });
 
   it('verifies Shopify base64 signatures on the unchanged body', () => {
@@ -63,6 +65,9 @@ describe('additional providers and rotating secrets', () => {
     expect(verifySignature(config, body, headers, now + 301)).toBe(false);
     expect(verifySignature(config, body, headers.map((part) => part === 'msg_fixture' ? 'msg_other' : part), now))
       .toBe(false);
+    expect(verifySignature(config, body, [], now)).toBe(false);
+    expect(verifySignature(config, body, headers.slice(0, 4), now)).toBe(false);
+    expect(verifySignature({ ...config, secret: 'invalid' }, body, headers, now)).toBe(false);
   });
 
   it('accepts the retired key only during explicit rotation', () => {

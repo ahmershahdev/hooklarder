@@ -31,6 +31,12 @@ describe('loadSources', () => {
     expect(() => loadSources(JSON.stringify({ example: { ...example, retentionDays: -1 } }))).toThrow();
   });
 
+  it.each([{ target: 'not a URL' }, { target: 42 }, { redactFields: 'secret' },
+    { redactFields: [42] }, { redactFields: Array(101).fill('/secret') }])('rejects malformed destination and redaction options', (options) => {
+    expect(() => loadSources(JSON.stringify({ example: { provider: 'github', secret: 'fixture', ...options } })))
+      .toThrow(/Destination|redaction/);
+  });
+
   it('validates new provider configurations and retiring secrets', () => {
     const encoded = 'whsec_' + Buffer.alloc(32, 8).toString('base64');
     const sources = loadSources(JSON.stringify({
