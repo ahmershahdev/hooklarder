@@ -2,12 +2,12 @@ apiVersion: v2
 name: hooklarder
 description: Durable webhook archive, format-change detection and controlled replay
 type: application
-version: 1.0.4
-appVersion: "1.0.4"
+version: 1.0.5
+appVersion: "1.0.5"
 home: https://hooklarder.ahmershah.dev/
 sources:
   - https://github.com/ahmershahdev/hooklarder
-icon: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/services/web/public/favicon.svg
+icon: https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.5/services/web/public/helm-logo.svg
 keywords: [webhooks, events, replay, jetstream]
 maintainers:
   - name: ahmershahdev
@@ -16,16 +16,15 @@ maintainers:
 annotations:
   artifacthub.io/category: integration-delivery
   artifacthub.io/license: Apache-2.0
-  artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/signKey: |
     fingerprint: 2B13464D591DDFF2F8ED3E62E08A4AFDF9804DCE
     url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository/hooklarder-release-signing.asc
   artifacthub.io/changes: |
     - kind: added
-      description: Tekton Trusted Resources signature and published verification key alongside Helm OpenPGP provenance.
+      description: Distinct Helm package logo and centered package documentation.
   artifacthub.io/images: |
     - name: hooklarder
-      image: ghcr.io/ahmershahdev/hooklarder:1.0.4
+      image: ghcr.io/ahmershahdev/hooklarder:1.0.5
       platforms: [linux/amd64, linux/arm64]
   artifacthub.io/links: |
     - name: website

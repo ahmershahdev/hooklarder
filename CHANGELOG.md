@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- Give the Helm chart and Tekton replay task distinct package logos and center the package README headers.
+- Retain signed package artifacts and published verification keys.
+
 ## 1.0.4
 
 - Sign the `tekton.dev/v1` replay task using Tekton Trusted Resources and publish its verification key.
