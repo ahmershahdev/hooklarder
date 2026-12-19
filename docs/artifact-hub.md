@@ -6,7 +6,7 @@ a JSON Schema and the Tekton task uses the `tekton.dev/v1` API.
 
 | Repository type | URL |
 | --- | --- |
-| Helm charts | `https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository` |
+| Helm charts | `https://raw.githubusercontent.com/ahmershahdev/hooklarder/refs/heads/main/charts/repository` |
 | Tekton tasks (Git versioning) | `https://github.com/ahmershahdev/hooklarder/tekton` |
 
 ## Registered repositories
@@ -26,26 +26,27 @@ Artifact Hub grants Official status through a separate maintainer review. The re
 signatures, which can be independently verified with the steps below. Helm packages also have OpenPGP
 provenance published alongside the chart archive. Starting with v1.0.4, the Tekton task embeds a native
 Trusted Resources signature, which Artifact Hub uses for its Signed badge. The Tekton package logo is
-displayed in the README while native package-logo support is pending upstream.
+displayed in the README while [native package-logo support](https://github.com/artifacthub/hub/issues/5005)
+is pending upstream.
 
 ## Verify release artifacts
 
 Starting with v1.0.1, the tagged Images workflow builds and signs chart and task files with Sigstore. Download the
 chart, task, matching `.sigstore.json` bundles and catalog checksums from the
-[release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3).
+[release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.4).
 
 ```sh
-sha256sum -c hooklarder-1.0.3.catalog-checksums.sha256
-for artifact in hooklarder-1.0.3.tgz hooklarder-replay-1.0.3.yaml; do
+sha256sum -c hooklarder-1.0.4.catalog-checksums.sha256
+for artifact in hooklarder-1.0.4.tgz hooklarder-replay-1.0.4.yaml; do
   cosign verify-blob --bundle "$artifact.sigstore.json" \
-    --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.3 \
+    --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.4 \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com "$artifact"
 done
 ```
 
-Install a verified chart with `helm upgrade --install hooklarder ./hooklarder-1.0.3.tgz` after provisioning the
+Install a verified chart with `helm upgrade --install hooklarder ./hooklarder-1.0.4.tgz` after provisioning the
 [required dependencies and Secrets](../charts/hooklarder/README.md). Install the verified Tekton manifest with
-`kubectl apply -f hooklarder-replay-1.0.3.yaml` in the task namespace.
+`kubectl apply -f hooklarder-replay-1.0.4.yaml` in the task namespace.
 
 ## Helm provenance
 
@@ -53,15 +54,24 @@ Download the chart and its matching `.tgz.prov` file from the release. Helm 4.3 
 [ASCII-armored public key](../charts/repository/hooklarder-release-signing.asc) directly.
 
 ```sh
-helm verify hooklarder-1.0.3.tgz --keyring hooklarder-release-signing.asc
+helm verify hooklarder-1.0.4.tgz --keyring hooklarder-release-signing.asc
 ```
 
 The release-signing key fingerprint is `2B13464D591DDFF2F8ED3E62E08A4AFDF9804DCE`. The provenance binds
 the exact chart archive digest to the signing key. The Sigstore bundle remains independently verifiable.
 
+## Native Tekton signature
+
+The replay Task also carries a `tekton.dev/signature` annotation verified against the official Tekton v1 checksum.
+Its [public key](../tekton/hooklarder-replay/signing.pub) is available in the catalog. Configure a matching
+`VerificationPolicy` using the [Tekton Trusted Resources guide](https://tekton.dev/docs/pipelines/trusted-resources/)
+to enforce verification during remote resolution. The
+[Tekton signature CI check](https://github.com/ahmershahdev/hooklarder/actions/runs/50517739179) validates the
+embedded signature against the pinned Tekton v1.19.0 implementation.
+
 ## Image vulnerability reports
 
 The [Image security workflow](https://github.com/ahmershahdev/hooklarder/actions/workflows/image-security.yml)
-scans each signed release architecture and retains complete Trivy JSON reports. The 1.0.3 release check
+scans each signed release architecture and retains complete Trivy JSON reports. The 1.0.4 release check
 reported zero high or critical findings on either architecture. Medium and low findings without available fixes
-remain visible in the [scan output](https://github.com/ahmershahdev/hooklarder/actions/runs/50512528976).
+remain visible in the [scan output](https://github.com/ahmershahdev/hooklarder/actions/runs/50518541139).
