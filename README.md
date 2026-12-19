@@ -154,8 +154,10 @@ npm run build
 
 Run `npm run test:coverage` to measure branch, statement, function and line coverage for application TypeScript
 sources, including files untouched by tests. Coverage combines Node.js tests and Chromium console tests.
-CI runs this command with MongoDB and NATS and enforces the minimums
-in `vitest.config.ts`. The coverage report is available under `coverage/` and as a CI artifact.
+CI runs this command with MongoDB and NATS and enforces 100% branch, statement, function, and line coverage
+for each measured source file. For the full local gate, set `HOOKLARDER_TEST_MONGODB_URI` and
+`HOOKLARDER_TEST_NATS_URL` to isolated test services. The coverage report is available under `coverage/`
+and as a CI artifact.
 
 Run `npm run test:browser` after building. The suite checks desktop and mobile keyboard navigation,
 accessible control names and roles, WCAG contrast and other automated accessibility rules, and operator
