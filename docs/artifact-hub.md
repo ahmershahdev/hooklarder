@@ -23,8 +23,9 @@ versioning on `main`. The registered repository IDs are in the
 The [official repository metadata instructions](https://artifacthub.io/docs/topics/repositories/#verified-publisher)
 describe how the indexing service uses these files to establish publisher verification.
 Artifact Hub grants Official status through a separate maintainer review. The released files use Sigstore
-signatures, which can be independently verified with the steps below. Artifact Hub's Helm signed badge uses
-Helm provenance files, and its Tekton task metadata does not expose a signature badge.
+signatures, which can be independently verified with the steps below. Helm packages also have OpenPGP
+provenance published alongside the chart archive. Artifact Hub's Tekton task metadata does not expose a
+signature badge.
 
 ## Verify release artifacts
 
@@ -44,3 +45,15 @@ done
 Install a verified chart with `helm upgrade --install hooklarder ./hooklarder-1.0.1.tgz` after provisioning the
 [required dependencies and Secrets](../charts/hooklarder/README.md). Install the verified Tekton manifest with
 `kubectl apply -f hooklarder-replay-1.0.1.yaml` in the task namespace.
+
+## Helm provenance
+
+Download the chart and its matching `.tgz.prov` file from the release. Helm 4.3 or later can read the
+[ASCII-armored public key](../charts/repository/hooklarder-release-signing.asc) directly.
+
+```sh
+helm verify hooklarder-1.0.1.tgz --keyring hooklarder-release-signing.asc
+```
+
+The release-signing key fingerprint is `2B13464D591DDFF2F8ED3E62E08A4AFDF9804DCE`. The provenance binds
+the exact chart archive digest to the signing key. The Sigstore bundle remains independently verifiable.

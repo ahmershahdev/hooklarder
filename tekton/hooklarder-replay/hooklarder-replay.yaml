@@ -3,7 +3,7 @@ kind: Task
 metadata:
   name: hooklarder-replay
   labels:
-    app.kubernetes.io/version: "1.0.1"
+    app.kubernetes.io/version: "1.0.2"
   annotations:
     tekton.dev/pipelines.minVersion: "1.19.0"
     tekton.dev/tags: webhooks,replay,testing
@@ -16,15 +16,19 @@ metadata:
     artifacthub.io/provider: ahmershahdev
     artifacthub.io/changes: |
       - kind: changed
-        description: Align the replay task catalog with HookLarder 1.0.1 and signed release artifacts.
+        description: Align the replay task catalog with HookLarder 1.0.2 and the patched runtime image.
     artifacthub.io/screenshots: |
       - title: Webhook archive and delivery history
         url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/events.webp
       - title: Format change detection
         url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/formats.webp
+      - title: Product overview
+        url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/landing.webp
+      - title: Installation guide
+        url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/installation.webp
     artifacthub.io/links: |
       - name: website
-        url: https://ahmershahdev.github.io/hooklarder/
+        url: https://hooklarder.ahmershah.dev/
       - name: changelog
         url: https://github.com/ahmershahdev/hooklarder/blob/main/CHANGELOG.md
       - name: documentation
