@@ -49,3 +49,7 @@ it('permits viewer HEAD requests without granting mutation access', () => {
 it.each([{ 'content-length': '1' }, { 'transfer-encoding': 'chunked' }])('rejects unexpected request bodies', (headers) => {
   expect(() => assertNoBody({ headers } as unknown as Request)).toThrow('does not accept a body');
 });
+
+it('accepts a request with no body headers', () => {
+  expect(() => assertNoBody({ headers: {} } as Request)).not.toThrow();
+});

@@ -81,4 +81,14 @@ describe('replay API', () => {
     expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
     expect(replay).toHaveBeenCalledOnce();
   });
+
+  it('registers authenticated duplicate history only when a store is supplied', async () => {
+    const listDuplicates = vi.fn().mockResolvedValue([]);
+    app = await createApi({ replay: vi.fn() }, token, 120, undefined, undefined, undefined, undefined, { listDuplicates });
+    await app.listen(0, '127.0.0.1');
+    const url = (await app.getUrl()) + '/api/duplicates?limit=12';
+    expect((await fetch(url)).status).toBe(401);
+    expect(await (await fetch(url, { headers: { authorization: 'Bearer ' + token } })).json()).toEqual([]);
+    expect(listDuplicates).toHaveBeenCalledWith(12);
+  });
 });

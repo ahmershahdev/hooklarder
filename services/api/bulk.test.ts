@@ -29,6 +29,22 @@ it('requires a preview and valid state transition for bulk replays', async () =>
       headers: { ...headers, 'idempotency-key': 'task-run' } })).status).toBe(202);
     expect(store.runSaved).toHaveBeenCalledWith(id, 'task-run');
     expect((await fetch(url + '/' + id + '/result', { headers })).status).toBe(200);
+    expect((await fetch(url, { headers })).status).toBe(200);
+    expect((await fetch(url + '/' + id, { headers })).status).toBe(200);
+    store.get.mockResolvedValueOnce(null);
+    expect((await fetch(url + '/' + id, { headers })).status).toBe(404);
+    store.result.mockResolvedValueOnce(null);
+    expect((await fetch(url + '/' + id + '/result', { headers })).status).toBe(404);
+    store.runSaved.mockResolvedValueOnce(null);
+    expect((await fetch(url + '/' + id + '/run', { method: 'POST',
+      headers: { ...headers, 'idempotency-key': 'missing' } })).status).toBe(404);
+    store.preview.mockRejectedValueOnce(new RangeError('Too many events'));
+    expect((await post('/preview')).status).toBe(400);
+    store.preview.mockRejectedValueOnce(new Error('Offline'));
+    expect((await post('/preview')).status).toBe(500);
+    store.transition.mockResolvedValueOnce(null);
+    store.get.mockResolvedValueOnce(null);
+    expect((await post('/' + id + '/pause')).status).toBe(404);
   } finally {
     await app.close();
   }

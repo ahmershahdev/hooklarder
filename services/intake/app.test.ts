@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { EventStore, StoredEvent } from '../../packages/storage/events.js';
 import { createIntake, MAX_BODY_BYTES } from './app.js';
+import { IntakeGate } from './limits.js';
 
 let app: INestApplication | undefined;
 
@@ -34,6 +35,17 @@ afterEach(async () => {
 });
 
 describe('intake', () => {
+  it('accepts a correctly signed empty body and rejects a lost admission', async () => {
+    const insert = vi.fn<EventStore['insert']>().mockResolvedValue(undefined);
+    const url = await start(insert);
+    const signature = 'sha256=' + createHmac('sha256', 'fixture').update('').digest('hex');
+    expect((await fetch(url, { method: 'POST', headers: { 'x-hub-signature-256': signature } })).status).toBe(201);
+    expect(insert.mock.calls[0]?.[0].body.value()).toEqual(Buffer.alloc(0));
+    const claim = vi.spyOn(IntakeGate.prototype, 'claim').mockReturnValueOnce(undefined);
+    try { expect((await signedRequest(url, '{}')).status).toBe(503); }
+    finally { claim.mockRestore(); }
+    expect(insert).toHaveBeenCalledOnce();
+  });
   it('stores exact bytes and headers before acknowledging', async () => {
     const body = Buffer.from([0xff, 0, 0x7b, 0x20, 0x7d, 0x0a]);
     const insert = vi.fn<(event: StoredEvent) => Promise<void>>().mockResolvedValue(undefined);
