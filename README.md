@@ -22,6 +22,35 @@ The self-hosted interface with synthetic fixture events and redacted payload sam
 | **Event archive and delivery history** | **Format change detection** |
 | ![Event details and replay](docs/screenshots/events.webp) | ![Format history](docs/screenshots/formats.webp) |
 
+## Verified quality
+
+The [December 19, 2026 main-branch CI run](https://github.com/ahmershahdev/hooklarder/actions/runs/50536665610)
+passed 393 tests across 49 test files and measured 53 application TypeScript source files.
+
+| Coverage metric | Covered / total | Coverage |
+| --- | ---: | ---: |
+| Branches | 1,604 / 1,604 | **100%** |
+| Statements | 1,837 / 1,837 | **100%** |
+| Functions | 375 / 375 | **100%** |
+| Lines | 1,571 / 1,571 | **100%** |
+
+CI requires **100% coverage per source file** across all four metrics, using Vitest, V8, real Chromium,
+MongoDB and NATS JetStream. Every measured file reached the threshold. The workflow publishes an HTML and
+JSON coverage report for inspection.
+
+| Verification | Latest verified result |
+| --- | --- |
+| Unit, integration, browser coverage | [393 tests passed](https://github.com/ahmershahdev/hooklarder/actions/runs/50536665610) |
+| Playwright, keyboard navigation and accessibility | [Passed](https://github.com/ahmershahdev/hooklarder/actions/runs/50536665594) |
+| Docker recovery and five concurrent clients | [Passed](https://github.com/ahmershahdev/hooklarder/actions/runs/50536665641) |
+| Helm installation and rendering | [Passed](https://github.com/ahmershahdev/hooklarder/actions/runs/50536665657) |
+| MongoDB and JetStream backup and restore | [Passed](https://github.com/ahmershahdev/hooklarder/actions/runs/50536665581) |
+| 64-client stress test | [2,250 original deliveries verified](docs/performance.md) |
+
+The stress benchmark measured 819.40 accepted events per second, recovered all 250 events queued during
+a courier outage in 4.33 seconds, and recorded zero repeated handler requests in that run.
+See the [benchmark conditions and limitations](docs/performance.md).
+
 ## Quick start
 
 Install Docker with Compose and Node.js 24, then clone and configure the project.
@@ -138,6 +167,23 @@ The tasks for each milestone are in [docs/roadmap.md](docs/roadmap.md).
 | M3 Sources, filters and bulk replay | 2027-11-21 | Recover from a bad day in minutes. |
 | M4 Web app and Tekton task | 2027-12-05 | Daily use by developers and by pipelines. |
 | M5 Packaging and v1.0.0 | 2027-12-19 | Someone else can install it from Artifact Hub. |
+| M6 Coverage hardening | — | 100% per-file branch, statement, function and line coverage enforced in CI. |
+
+## Security and reliability
+
+| Area | Implemented controls |
+| --- | --- |
+| Authentication and CSRF | Hashed bearer-token comparison, OIDC roles, same-origin checks, session-bound CSRF tokens |
+| Browser security | Per-response nonce CSP, encrypted session cookies and no-store private responses |
+| Abuse protection | Request size, concurrency and rate limits; bounded retries and request deadlines |
+| Injection protection | Typed MongoDB query filters, validated input and identifiers, payloads rendered as text |
+| Data protection | AES-256-GCM encryption, raw-body HMAC verification, redaction and configurable retention |
+| Concurrent operations | Deduplication, idempotent replay keys, version-checked baseline updates |
+| Destination protection | DNS validation, blocked private and metadata addresses by default, redirects disabled |
+| Release integrity | Signed images and packages, SBOMs, provenance and vulnerability scans |
+
+See the [security policy](SECURITY.md) for reporting vulnerabilities and the configuration reference below
+for operational limits, including handling arbitrary webhook content and controlling storage growth.
 
 ## Development
 
@@ -275,7 +321,12 @@ and `duplicate: true` after recording the dropped request. The original event re
 
 The [public landing page and installation guide](https://hooklarder.ahmershah.dev/) are hosted on GitHub Pages.
 Self-hosted installations also serve them at `/` and `/docs/`.
-Public pages include structured data, sitemap and crawler instructions.
+Public pages include canonical URLs, Open Graph and social metadata, JSON-LD software and breadcrumb schemas,
+responsive layouts, a custom favicon, and a dedicated 404 page. The public site publishes
+[sitemap.xml](https://hooklarder.ahmershah.dev/sitemap.xml), [robots.txt](https://hooklarder.ahmershah.dev/robots.txt),
+[llms.txt](https://hooklarder.ahmershah.dev/llms.txt) and
+[llms-full.txt](https://hooklarder.ahmershah.dev/llms-full.txt).
+Private console pages are excluded from search indexing.
 The Pages workflow reads the configured public URL and adapts asset paths, navigation and canonical metadata to it.
 Docker Compose serves the console at `http://localhost:3000/app`. Connect using your configured API token.
 Set `HOOKLARDER_WEB_ORIGIN` to the exact browser-facing origin if you change the port or deploy behind HTTPS.
@@ -473,6 +524,10 @@ The Helm repository URL is
 `https://raw.githubusercontent.com/ahmershahdev/hooklarder/refs/heads/main/charts/repository`.
 The Git-versioned Tekton tasks repository URL is `https://github.com/ahmershahdev/hooklarder/tekton`.
 Both repositories display Verified Publisher status on Artifact Hub.
+Both v1.0.5 packages display the Signed badge, backed by Helm OpenPGP provenance and Tekton Trusted Resources
+signatures. The distinct package logos appear in their installation READMEs. The native Tekton header logo and
+Official badge are pending [logo support](https://github.com/artifacthub/hub/issues/5005) and
+[maintainer review](https://github.com/artifacthub/hub/issues/5004), respectively.
 Both catalogs passed Artifact Hub CLI 1.26.0 metadata lint. Anonymous Helm repository access, chart download,
 checksum verification and rendering succeeded using the public repository index.
 See the [catalog registration and signature verification guide](docs/artifact-hub.md).
