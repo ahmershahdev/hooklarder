@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Sign the `tekton.dev/v1` replay task using Tekton Trusted Resources and publish its verification key.
+- Check the embedded signature against the official Tekton task checksum in CI and retain the release Sigstore signatures.
+
 ## 1.0.3
 
 - Use a digest-pinned, shell-free Node.js 24 runtime on Debian to avoid architecture-specific BusyBox package lag.

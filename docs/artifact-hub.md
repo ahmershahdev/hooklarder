@@ -24,8 +24,9 @@ The [official repository metadata instructions](https://artifacthub.io/docs/topi
 describe how the indexing service uses these files to establish publisher verification.
 Artifact Hub grants Official status through a separate maintainer review. The released files use Sigstore
 signatures, which can be independently verified with the steps below. Helm packages also have OpenPGP
-provenance published alongside the chart archive. Artifact Hub's Tekton task metadata does not expose a
-signature badge.
+provenance published alongside the chart archive. Starting with v1.0.4, the Tekton task embeds a native
+Trusted Resources signature, which Artifact Hub uses for its Signed badge. The Tekton package logo is
+displayed in the README while native package-logo support is pending upstream.
 
 ## Verify release artifacts
 
