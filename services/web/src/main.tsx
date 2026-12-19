@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createRoot } from 'react-dom/client';
 import type { EventDetail, EventPage } from '../../../packages/storage/search.js';
 import { FormatHistory } from './formats.js';
 import { accessRole, api } from './api.js';
@@ -242,7 +241,7 @@ function Console({ token, disconnect, canOperate, csrfToken }: {
 type AuthSession = { mode: 'token' } | { mode: 'oidc'; authenticated: false } |
   { mode: 'oidc'; authenticated: true; role: 'viewer' | 'operator'; csrfToken: string };
 
-function App() {
+export function App() {
   const [credentials, setCredentials] = useState<{ token: string; canOperate: boolean }>();
   const [session, setSession] = useState<AuthSession>();
   const [error, setError] = useState('');
@@ -276,5 +275,3 @@ function App() {
   };
   return <Console token="" csrfToken={session.csrfToken} canOperate={session.role === 'operator'} disconnect={signOut}/>;
 }
-
-createRoot(document.getElementById('root')!).render(<App/>);

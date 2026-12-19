@@ -65,4 +65,5 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 - [ ] Cover untested configuration, validation, and error paths
 - [ ] Cover storage and broker integration branches
 - [ ] Cover web console state transitions and startup paths
+  - [x] Collect real Chromium coverage for the console and format history
 - [ ] Reach and enforce 100% branch, statement, function, and line coverage

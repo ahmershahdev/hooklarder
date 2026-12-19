@@ -145,6 +145,7 @@ Install Node.js 24 and run:
 
 ```sh
 npm ci --ignore-scripts
+npx playwright install --only-shell chromium
 npm run lint
 npm run typecheck
 npm test
@@ -152,11 +153,11 @@ npm run build
 ```
 
 Run `npm run test:coverage` to measure branch, statement, function and line coverage for application TypeScript
-sources, including files untouched by tests. CI runs this command with MongoDB and NATS and enforces the minimums
+sources, including files untouched by tests. Coverage combines Node.js tests and Chromium console tests.
+CI runs this command with MongoDB and NATS and enforces the minimums
 in `vitest.config.ts`. The coverage report is available under `coverage/` and as a CI artifact.
 
-Install the pinned Playwright Chromium browser with `npx playwright install --only-shell chromium`,
-then run `npm run test:browser` after building. The suite checks desktop and mobile keyboard navigation,
+Run `npm run test:browser` after building. The suite checks desktop and mobile keyboard navigation,
 accessible control names and roles, WCAG contrast and other automated accessibility rules, and operator
 and viewer access to the console using a local fixture API.
 
