@@ -5,6 +5,7 @@ metadata:
   labels:
     app.kubernetes.io/version: "1.0.4"
   annotations:
+    tekton.dev/signature: "MEUCIQCjWmS3Z3KouPmkuzwyr68zif+yF5EOnp+gVjBgj0KqFwIgFPM7382viOjTdqgClUJo5VyGJV4P8E1kjUmNxQdUAvk="
     tekton.dev/pipelines.minVersion: "1.19.0"
     tekton.dev/tags: webhooks,replay,testing
     tekton.dev/displayName: HookLarder replay
