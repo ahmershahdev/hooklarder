@@ -1,9 +1,14 @@
 <!-- markdownlint-disable MD033 -->
 <div align="center">
-  <img src="https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.5/services/web/public/helm-logo.svg" width="96" height="96" alt="HookLarder Helm package logo">
-  <h1>HookLarder Helm chart</h1>
+
+![HookLarder Helm package logo][package-logo]
+
+# HookLarder Helm chart
+
 </div>
 <!-- markdownlint-enable MD033 -->
+
+[package-logo]: https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.5/services/web/public/helm-readme-logo.svg
 
 Install the intake, courier, API and web console in one namespace. MongoDB and NATS JetStream must already be
 available, with durable storage and authenticated connections. Create these Secrets in the release namespace before

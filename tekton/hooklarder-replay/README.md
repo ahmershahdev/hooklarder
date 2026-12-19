@@ -1,9 +1,14 @@
 <!-- markdownlint-disable MD033 -->
 <div align="center">
-  <img src="https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.5/services/web/public/tekton-replay-logo.svg" width="96" height="96" alt="HookLarder Tekton replay task logo">
-  <h1>HookLarder replay</h1>
+
+![HookLarder Tekton replay task logo][package-logo]
+
+# HookLarder replay
+
 </div>
 <!-- markdownlint-enable MD033 -->
+
+[package-logo]: https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.5/services/web/public/tekton-replay-readme-logo.svg
 
 The task starts a new run of a saved HookLarder webhook set and waits for actual handler outcomes. Empty sets,
 expired or skipped events, unsuccessful handler attempts, and timeouts fail the TaskRun. A TaskRun UID is used
