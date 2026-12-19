@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Published release tag (for example v1.0.2)
+        description: Published release tag or sha-commit image tag
         required: true
         type: string
 
@@ -38,7 +38,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
       - name: Scan published image
         run: |
-          [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ || "$RELEASE" =~ ^sha-[a-f0-9]{40}$ ]]
           image="ghcr.io/${GITHUB_REPOSITORY,,}:${RELEASE#v}"
           "$RUNNER_TEMP/trivy" image --image-src remote --platform "linux/$ARCHITECTURE" \
             --scanners vuln --format json --output "$RUNNER_TEMP/security-report.json" "$image"

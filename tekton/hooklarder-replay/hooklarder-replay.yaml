@@ -3,7 +3,7 @@ kind: Task
 metadata:
   name: hooklarder-replay
   labels:
-    app.kubernetes.io/version: "1.0.2"
+    app.kubernetes.io/version: "1.0.3"
   annotations:
     tekton.dev/pipelines.minVersion: "1.19.0"
     tekton.dev/tags: webhooks,replay,testing
@@ -16,7 +16,7 @@ metadata:
     artifacthub.io/provider: ahmershahdev
     artifacthub.io/changes: |
       - kind: changed
-        description: Align the replay task catalog with HookLarder 1.0.2 and the patched runtime image.
+        description: Align the replay task catalog with HookLarder 1.0.3 and its minimal runtime image.
     artifacthub.io/screenshots: |
       - title: Webhook archive and delivery history
         url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/events.webp
