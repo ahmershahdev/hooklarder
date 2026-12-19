@@ -429,18 +429,18 @@ If the GitHub Container Registry package is private, configure registry authenti
 Release builds also produce a multi-architecture OCI archive, a Sigstore verification bundle and checksums for
 installation in environments without registry access.
 
-For the v1.0.0 archive, download `hooklarder-1.0.0.oci.tar`, its `.sigstore.json` bundle and checksums from the
-[release page](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0). Verify and load the archive:
+For the v1.0.3 archive, download `hooklarder-1.0.3.oci.tar`, its `.sigstore.json` bundle and checksums from the
+[release page](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3). Verify and load the archive:
 
 ```sh
-sha256sum -c hooklarder-1.0.0.checksums.sha256
-cosign verify-blob --bundle hooklarder-1.0.0.oci.tar.sigstore.json \
-  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.0 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com hooklarder-1.0.0.oci.tar
-kind load image-archive hooklarder-1.0.0.oci.tar --name <cluster>
+sha256sum -c hooklarder-1.0.3.checksums.sha256
+cosign verify-blob --bundle hooklarder-1.0.3.oci.tar.sigstore.json \
+  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.3 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com hooklarder-1.0.3.oci.tar
+kind load image-archive hooklarder-1.0.3.oci.tar --name <cluster>
 ```
 
-Use `image.repository=hooklarder`, `image.tag=1.0.0` and `image.pullPolicy=Never` in the Helm chart
+Use `image.repository=hooklarder`, `image.tag=1.0.3` and `image.pullPolicy=Never` in the Helm chart
 for the loaded image.
 
 ## Stack
