@@ -51,10 +51,17 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: docker run --rm -d --name hooklarder-ci-nats -p 127.0.0.1:4222:4222 nats:2.15.4-alpine -js
-      - run: npm test
+      - run: npm run test:coverage
         env:
           HOOKLARDER_TEST_MONGODB_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports['27017'] }}
           HOOKLARDER_TEST_NATS_URL: nats://127.0.0.1:4222
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
       - run: npm run build
 
   pr-rules:

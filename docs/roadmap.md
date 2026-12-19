@@ -58,3 +58,11 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 - [x] Artifact Hub listings and the v1.0.0 release
   - [x] Publish v1.0.0 and verify the public image, archive, Helm repository and Tekton catalog
   - [x] Register the validated Helm and Tekton catalogs in Artifact Hub
+
+## M6 Coverage hardening
+
+- [x] Measure coverage of all application TypeScript sources and enforce minimums in CI
+- [ ] Cover untested configuration, validation, and error paths
+- [ ] Cover storage and broker integration branches
+- [ ] Cover web console state transitions and startup paths
+- [ ] Reach and enforce 100% branch, statement, function, and line coverage
