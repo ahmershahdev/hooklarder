@@ -5,6 +5,60 @@ entries:
       artifacthub.io/category: integration-delivery
       artifacthub.io/changes: |
         - kind: added
+          description: Distinct Helm package logo and centered package documentation.
+      artifacthub.io/images: |
+        - name: hooklarder
+          image: ghcr.io/ahmershahdev/hooklarder:1.0.5
+          platforms: [linux/amd64, linux/arm64]
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: website
+          url: https://hooklarder.ahmershah.dev/
+        - name: documentation
+          url: https://github.com/ahmershahdev/hooklarder/tree/main/charts/hooklarder
+        - name: changelog
+          url: https://github.com/ahmershahdev/hooklarder/blob/main/CHANGELOG.md
+        - name: support
+          url: https://github.com/ahmershahdev/hooklarder/issues
+      artifacthub.io/screenshots: |
+        - title: Webhook archive and delivery history
+          url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/events.webp
+        - title: Format change detection
+          url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/formats.webp
+        - title: Product overview
+          url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/landing.webp
+        - title: Installation guide
+          url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/installation.webp
+      artifacthub.io/signKey: |
+        fingerprint: 2B13464D591DDFF2F8ED3E62E08A4AFDF9804DCE
+        url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository/hooklarder-release-signing.asc
+    apiVersion: v2
+    appVersion: 1.0.5
+    created: "2026-12-19T23:32:15.7437205+05:00"
+    description: Durable webhook archive, format-change detection and controlled replay
+    digest: d03e20082f3e1fd60e3f08675fd78f78f498e31662db0afc95ecf73000a80565
+    home: https://hooklarder.ahmershah.dev/
+    icon: https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.5/services/web/public/helm-logo.svg
+    keywords:
+    - webhooks
+    - events
+    - replay
+    - jetstream
+    maintainers:
+    - email: support@ahmershah.dev
+      name: ahmershahdev
+      url: https://github.com/ahmershahdev
+    name: hooklarder
+    sources:
+    - https://github.com/ahmershahdev/hooklarder
+    type: application
+    urls:
+    - https://github.com/ahmershahdev/hooklarder/releases/download/v1.0.5/hooklarder-1.0.5.tgz
+    version: 1.0.5
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
+        - kind: added
           description: Tekton Trusted Resources signature and published verification key alongside Helm OpenPGP provenance.
       artifacthub.io/containsSecurityUpdates: "true"
       artifacthub.io/images: |
@@ -201,4 +255,4 @@ entries:
     urls:
     - https://github.com/ahmershahdev/hooklarder/releases/download/v1.0.0/hooklarder-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-19T22:38:24.5725443+05:00"
+generated: "2026-12-19T23:32:15.7418628+05:00"
