@@ -1,6 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+- Use a digest-pinned, shell-free Node.js 24 runtime on Debian to avoid architecture-specific BusyBox package lag.
+- Scan both published image architectures independently and permit scanning a signed candidate before tagging a release.
+
 ## 1.0.2
+
+The release candidate was superseded before publication because its ARM64 image still contained upstream BusyBox
+vulnerabilities. Use 1.0.3 for the supported security release.
 
 - Apply available Alpine security updates and remove unused package managers from the runtime image.
 - Exercise five simultaneous container clients against the real service stack, including concurrent duplicate intake,

@@ -2,8 +2,8 @@ apiVersion: v2
 name: hooklarder
 description: Durable webhook archive, format-change detection and controlled replay
 type: application
-version: 1.0.2
-appVersion: "1.0.2"
+version: 1.0.3
+appVersion: "1.0.3"
 home: https://hooklarder.ahmershah.dev/
 sources:
   - https://github.com/ahmershahdev/hooklarder
@@ -22,12 +22,12 @@ annotations:
     url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository/hooklarder-release-signing.asc
   artifacthub.io/changes: |
     - kind: security
-      description: Update Alpine security packages and remove unused runtime package managers.
+      description: Use a shell-free Node.js runtime and scan both architectures for high and critical vulnerabilities.
     - kind: added
       description: Helm-native OpenPGP provenance and concurrent five-client Docker workflow verification.
   artifacthub.io/images: |
     - name: hooklarder
-      image: ghcr.io/ahmershahdev/hooklarder:1.0.2
+      image: ghcr.io/ahmershahdev/hooklarder:1.0.3
       platforms: [linux/amd64, linux/arm64]
   artifacthub.io/links: |
     - name: website

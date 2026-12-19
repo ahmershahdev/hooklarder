@@ -23,22 +23,22 @@ encryption and OIDC settings.
 ```sh
 helm repo add hooklarder https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository
 helm repo update
-helm upgrade --install hooklarder hooklarder/hooklarder --version 1.0.2 \
+helm upgrade --install hooklarder hooklarder/hooklarder --version 1.0.3 \
   --namespace hooklarder --create-namespace --wait
 ```
 
 Create the Secrets in the release namespace before installing. The chart defaults to the signed release image
 in GHCR. If registry authentication is needed, configure `imagePullSecrets`. For an offline kind installation,
 download the OCI archive and Sigstore bundle from the
-[v1.0.2 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.2).
+[v1.0.3 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3).
 Verify and import them using the instructions in the release notes, then set `image.repository=hooklarder`,
-`image.tag=1.0.2` and `image.pullPolicy=Never` when installing the chart.
+`image.tag=1.0.3` and `image.pullPolicy=Never` when installing the chart.
 
 Verify the chart archive and matching `.prov` file using Helm 4.3 or later and the published public key:
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/charts/repository/hooklarder-release-signing.asc
-helm pull hooklarder/hooklarder --version 1.0.2 --verify --keyring hooklarder-release-signing.asc
+helm pull hooklarder/hooklarder --version 1.0.3 --verify --keyring hooklarder-release-signing.asc
 ```
 
 Signing-key fingerprint `2B13464D591DDFF2F8ED3E62E08A4AFDF9804DCE`. The release also provides Sigstore bundles.
