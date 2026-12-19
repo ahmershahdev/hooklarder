@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Apply available Alpine security updates and remove unused package managers from the runtime image.
+- Exercise five simultaneous container clients against the real service stack, including concurrent duplicate intake,
+  idempotent replay, baseline approval, viewer access, payload export and cross-origin rejection.
+- Add Helm OpenPGP provenance and publish the release-signing public key alongside Sigstore verification bundles.
+- Refresh both Artifact Hub catalogs with the custom domain and package documentation.
+
 ## 1.0.1
 
 - Publish the public product and installation pages free on GitHub Pages with a custom 404 page and published SEO URLs.

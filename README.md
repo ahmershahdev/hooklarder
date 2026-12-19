@@ -220,7 +220,8 @@ Intake and the API bind to loopback ports 3001 and 3002 by default.
 To stop the stack while keeping its data, run `docker compose down`.
 
 The isolated recovery test environment generates its own credentials and exercises delivery and replay
-while restarting every service. Run it with `npm run test:compose`.
+while restarting every service. Five concurrent client containers also exercise signed intake, duplicate detection,
+format changes, authorization, search, raw export, replay and bulk replay. Run it with `npm run test:compose`.
 
 ### Format baselines
 
