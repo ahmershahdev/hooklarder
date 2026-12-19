@@ -1,4 +1,4 @@
-<p align="center"><img src="https://hooklarder.ahmershah.dev/favicon.svg" width="72" alt="HookLarder logo"></p>
+![HookLarder logo](https://hooklarder.ahmershah.dev/favicon.svg)
 
 # HookLarder replay
 
