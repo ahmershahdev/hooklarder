@@ -82,15 +82,21 @@ assert.equal(replays[0].id, replays[1].id);
 await until(async () => (await request(eventPath, 200)).deliveries
   .some((delivery) => delivery.id === replays[0].id && delivery.status === 'delivered'), 'replay delivery');
 
-const preview = await request('bulk-replays/preview?type=' + actor + '&rate=5', 201, { method: 'POST' });
-assert.equal(preview.total, 2);
+await send({ actor, amount: 13 });
+await send({ actor, amount: 14 });
+const preview = await request('bulk-replays/preview?type=' + actor + '&rate=1', 201, { method: 'POST' });
+assert.equal(preview.total, 4);
 const bulkPath = 'bulk-replays/' + preview.id;
 await request(bulkPath + '/start', 200, { method: 'POST' });
+const paused = await request(bulkPath + '/pause', 200, { method: 'POST' });
+assert.equal(paused.status, 'paused');
+const resumed = await request(bulkPath + '/resume', 200, { method: 'POST' });
+assert.equal(resumed.status, 'running');
 const results = await until(async () => {
   const result = await request(bulkPath + '/result', 200);
   return result.status === 'completed' && result.pending === 0 ? result : undefined;
 }, 'bulk replay');
-assert.equal(results.delivered, 2);
+assert.equal(results.delivered, 4);
 assert.equal(results.dead, 0);
 assert.equal(results.handlerErrors, 0);
 await request('duplicates?limit=100', 200);
