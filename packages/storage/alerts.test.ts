@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { Binary, MongoClient, type Db } from 'mongodb';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { Binary, Collection, MongoClient, type Db } from 'mongodb';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RetentionStore } from './retention.js';
 import { PolicyStore } from './policies.js';
 import { AlertStore } from './alerts.js';
@@ -35,6 +35,7 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
     await db?.dropDatabase();
     await client?.close();
   });
+  afterEach(() => vi.restoreAllMocks());
 
   async function observe(payload: unknown, time: number): Promise<StoredEvent> {
     const event: StoredEvent = {
@@ -106,6 +107,7 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
       .findOne({ _id: changed._id });
     expect(record?.encryptedChanges).toBeUndefined();
     expect(record?.samplesExpired).toBe(true);
+    expect(await encrypted.list()).toMatchObject([{ first: { changes: [{ beforeSample: { available: false } }] } }]);
   });
 
   it('picks a newly observed type within heterogeneous array elements', async () => {
@@ -124,5 +126,37 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
     await observe({ items: [{ id: 2 }] }, 2);
     await alerts.scan();
     expect(await alerts.list()).toEqual([]);
+  });
+
+  it('migrates old plaintext samples into encrypted records', async () => {
+    await observe({ id: 1 }, 1);
+    const changed = await observe({ id: 'fixture' }, 2);
+    await alerts.scan();
+    const encrypted = new AlertStore(db, randomBytes(32));
+    await encrypted.initialize();
+    expect(await db.collection<{ _id: string; changes: unknown[] }>('schemaInspections').findOne({ _id: changed._id }))
+      .toMatchObject({ changes: [], encryptedChanges: expect.anything() });
+    expect(await encrypted.list()).toMatchObject([{ first: { changes: [{ afterSample: { json: '"fixture"' } }] } }]);
+  });
+
+  it('reports null and array values and unavailable samples for removed payloads', async () => {
+    const original = await observe({ items: null, deleted: 42 }, 1);
+    await observe({ items: [1, 2], deleted: 'fixture' }, 2);
+    await alerts.scan();
+    expect(await alerts.list()).toMatchObject([{ first: { changes: expect.arrayContaining([
+      expect.objectContaining({ path: ['items'], beforeSample: expect.objectContaining({ json: 'null' }),
+        afterSample: expect.objectContaining({ json: '[1,2]' }) }),
+    ]) } }]);
+    await db.collection('schemaInspections').deleteMany({});
+    await db.collection<StoredEvent>('events').deleteOne({ _id: original._id });
+    await alerts.scan();
+    expect(await alerts.list()).toMatchObject([{ first: { changes: [{ beforeSample: { available: false } }, { beforeSample: { available: false } }] } }]);
+  });
+
+  it('skips observations removed between scan and lookup', async () => {
+    await observe({ id: 1 }, 1);
+    vi.spyOn(Collection.prototype, 'findOne').mockResolvedValueOnce(null);
+    await alerts.scan();
+    expect(await db.collection('schemaInspections').countDocuments()).toBe(0);
   });
 });
