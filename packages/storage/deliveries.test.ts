@@ -89,4 +89,11 @@ describe.skipIf(!uri)('MongoDB delivery outbox', () => {
     expect(await store.events.findOne({ _id: eventId })).toEqual(before);
     expect(await store.replay(randomUUID())).toBeNull();
   });
+
+  it('rejects a completion without a valid lease and returns retained payloads', async () => {
+    await store.enqueueOriginals();
+    const queued = (await store.deliveries.findOne({ _id: eventId }))!;
+    expect(await store.finish(queued, { status: 'delivered' })).toBe(false);
+    expect(await store.getEvent(eventId)).toMatchObject({ _id: eventId });
+  });
 });

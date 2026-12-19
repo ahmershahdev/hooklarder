@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Binary, MongoClient, type Db } from 'mongodb';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BaselineStore } from './baselines.js';
+import { Binary, Collection, MongoClient, type Db } from 'mongodb';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BaselineStore, decodeObservation, getEventType } from './baselines.js';
 import type { StoredEvent } from './events.js';
 import { inferShape } from '../schema/shape.js';
 
@@ -13,6 +13,12 @@ function event(source: string, type: string, payload: unknown, receivedAt = new 
     body: new Binary(Buffer.from(JSON.stringify(payload))),
   };
 }
+
+it('decodes uninspectable observations and defaults invalid event types', () => {
+  const record = { _id: 'fixture', source: 'source', eventType: 'webhook', receivedAt: new Date(), status: 'uninspectable' as const };
+  expect(decodeObservation(record)).toEqual(record);
+  expect(getEventType(event('source', 'invalid type!', {}), { type: 'invalid type!' })).toBe('webhook');
+});
 
 describe.skipIf(!uri)('MongoDB schema baselines', () => {
   let client: MongoClient;
@@ -37,6 +43,7 @@ describe.skipIf(!uri)('MongoDB schema baselines', () => {
     await db?.dropDatabase();
     await client?.close();
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it('keeps separate baselines for sources and event types and records each event once', async () => {
     const events = [
@@ -87,5 +94,55 @@ describe.skipIf(!uri)('MongoDB schema baselines', () => {
     await store.observe(invalid);
     expect(await store.observations.findOne({ _id: invalid._id })).toMatchObject({ status: 'uninspectable' });
     expect(await store.baselines.countDocuments()).toBe(0);
+  });
+
+  it('returns versioned summaries, details and precise missing-record responses', async () => {
+    const original = event('source', 'payment', { id: 1 });
+    await store.observe(original);
+    const baseline = (await store.list())[0]!;
+    expect(await store.getBaseline(baseline._id)).toEqual(baseline);
+    expect(await store.getBaseline('missing')).toBeNull();
+    expect(await store.getObservation(baseline._id, original._id)).toMatchObject({ shape: inferShape({ id: 1 }) });
+    expect(await store.getObservation(baseline._id, 'missing')).toBeNull();
+    expect((await store.summaries(10))[0]).not.toHaveProperty('shape');
+    expect((await store.historySummaries(baseline._id, 10))[0]).not.toHaveProperty('before');
+    expect(await store.approve(baseline._id, 'missing', 1)).toEqual({ result: 'not-found' });
+    expect(await store.reset('missing', 1)).toEqual({ result: 'not-found' });
+  });
+
+  it('rejects oversized inferred shapes without storing a baseline', async () => {
+    const payload = Object.fromEntries(Array.from({ length: 4096 }, (_, i) => [String(i).padStart(2048, 'x'), 0]));
+    const large = event('source', 'payment', payload);
+    await store.observe(large);
+    expect(await store.observations.findOne({ _id: large._id })).toMatchObject({ status: 'uninspectable' });
+    expect(await store.baselines.countDocuments()).toBe(0);
+  });
+
+  it('skips events removed between enumeration and observation', async () => {
+    const original = event('source', 'payment', { id: 1 });
+    await db.collection<StoredEvent>('events').insertOne(original);
+    const find = vi.spyOn(Collection.prototype, 'findOne').mockResolvedValueOnce(null);
+    await store.scan();
+    expect(find).toHaveBeenCalled();
+    find.mockRestore();
+    expect(await store.observations.countDocuments()).toBe(0);
+  });
+
+  it('detects baseline creation and concurrent replacement failures', async () => {
+    const original = event('source', 'payment', { id: 1 });
+    const update = vi.spyOn(store.baselines, 'findOneAndUpdate');
+    update.mockResolvedValueOnce(null);
+    await expect(store.observe(original)).rejects.toThrow('Baseline creation failed');
+    await store.observe(original);
+    const baseline = (await store.list())[0]!;
+    await store.reset(baseline._id, baseline.version, new Date(0));
+    const current = (await store.baselines.findOne({ _id: baseline._id }))!;
+    update.mockResolvedValueOnce(current).mockResolvedValueOnce(null);
+    const fresh = event('source', 'payment', { id: 2 });
+    await store.observe(fresh);
+    expect(await store.observations.findOne({ _id: fresh._id })).toMatchObject({ status: 'observed' });
+    update.mockResolvedValueOnce(current).mockResolvedValueOnce(null);
+    vi.spyOn(store.baselines, 'findOne').mockResolvedValueOnce(null);
+    await expect(store.observe(event('source', 'payment', { id: 3 }))).rejects.toThrow('Baseline unavailable');
   });
 });

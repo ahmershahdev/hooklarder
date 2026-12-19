@@ -24,4 +24,10 @@ describe('source redaction', () => {
     expect(redactPayload({}, { _id: 'fixture', redactFields: [['constructor', 'prototype', 'x']] })).toEqual({});
     expect(Object.hasOwn(Object.prototype, 'x')).toBe(false);
   });
+
+  it('preserves payloads when a source has no redaction policy', () => {
+    const payload = { value: 'fixture' };
+    expect(redactPayload(payload, undefined)).toBe(payload);
+    expect(redactPayload(payload, { _id: 'fixture', redactFields: [] })).toBe(payload);
+  });
 });
