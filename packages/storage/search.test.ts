@@ -14,6 +14,12 @@ describe('search field paths', () => {
     expect(parsePointer('/data/a~1b/~0x')).toEqual(['data', 'a/b', '~x']);
     expect(() => parsePointer('/data/~2')).toThrow();
   });
+
+  it.each(['!', 'x'.repeat(513), Buffer.from('{}').toString('base64url'),
+    Buffer.from(JSON.stringify(['invalid', '11111111-1111-1111-1111-111111111111'])).toString('base64url'),
+    Buffer.from(JSON.stringify(['2026-01-01', 'invalid-id'])).toString('base64url')])('rejects invalid search cursors', (cursor) => {
+    expect(() => decodeCursor(cursor)).toThrow();
+  });
 });
 
 describe.skipIf(!uri)('MongoDB event search', () => {
@@ -105,5 +111,48 @@ describe.skipIf(!uri)('MongoDB event search', () => {
     const next = await search.list({ cursor: decodeCursor(page.nextCursor!) }, 2);
     expect(next.events).toHaveLength(2);
     expect(next.events.some((event) => event.id === first)).toBe(false);
+  });
+
+  it('handles one-sided dates, mismatched types and a zero-sized page', async () => {
+    expect((await search.list({ from: new Date(2500) })).events).toHaveLength(1);
+    expect((await search.list({ to: new Date(1500) })).events).toHaveLength(1);
+    expect((await search.list({ eventType: 'nonexistent' })).events).toEqual([]);
+    expect(await search.list({}, 0)).toEqual({ events: [] });
+  });
+
+  it('does not disclose expired payloads even before the retention worker runs', async () => {
+    const id = randomUUID();
+    const policies = new PolicyStore(db);
+    await policies.sync(new Map([['expired-fixture', { provider: 'generic', secret: 'fixture', retentionDays: 1 }]]));
+    await db.collection<StoredEvent>('events').insertOne({ _id: id, source: 'expired-fixture', receivedAt: new Date(0),
+      rawHeaders: [], body: new Binary(Buffer.from('{}')) });
+    try {
+      expect(await search.exportEvent(id)).toBeNull();
+      expect(await search.detail(id)).toBeNull();
+      expect((await search.list({ source: 'expired-fixture' })).events).toEqual([]);
+      expect(await search.exportEvent(randomUUID())).toBeNull();
+    } finally { await db.collection<StoredEvent>('events').deleteOne({ _id: id }); }
+  });
+
+  it('only matches array indices and returns unavailable previews for non-JSON data', async () => {
+    const ids = [randomUUID(), randomUUID()];
+    await db.collection<StoredEvent>('events').insertMany([
+      { _id: ids[0]!, source: 'array-fixture', receivedAt: new Date(), rawHeaders: [], body: new Binary(Buffer.from('{"items":[42]}')) },
+      { _id: ids[1]!, source: 'array-fixture', receivedAt: new Date(), rawHeaders: [], body: new Binary(Buffer.from([0xff])) },
+    ]);
+    const store = new DeliveryStore(db);
+    try {
+      expect((await search.list({ source: 'array-fixture', field: ['items', '0'], value: 42 })).events).toHaveLength(1);
+      expect((await search.list({ source: 'array-fixture', field: ['items', 'length'], value: 1 })).events).toEqual([]);
+      const delivery = (await store.replay(ids[1]!, 'retry-fixture'))!;
+      const claim = (await store.claim(delivery, new Date()))!;
+      const next = new Date(Date.now() + 5000);
+      await store.finish(claim, { status: 'retrying', nextAttemptAt: next, error: 'offline' });
+      expect(await search.detail(ids[1]!)).toMatchObject({ payload: { kind: 'unavailable' },
+        deliveries: [{ nextAttemptAt: next }] });
+    } finally {
+      await db.collection<StoredEvent>('events').deleteMany({ _id: { $in: ids } });
+      await db.collection('deliveries').deleteMany({ eventId: { $in: ids } });
+    }
   });
 });

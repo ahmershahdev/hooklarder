@@ -38,5 +38,6 @@ describe('authenticated payload encryption', () => {
     expect(encryptionKey(key.toString('base64'))).toEqual(key);
     expect(() => encryptionKey(undefined)).toThrow();
     expect(() => encryptionKey('invalid')).toThrow();
+    expect(() => readEventBody({ ...original, expiredAt: new Date() })).toThrow('Payload retention expired');
   });
 });

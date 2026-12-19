@@ -1,9 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Binary, MongoClient, type Db } from 'mongodb';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readEventBody } from './encryption.js';
 import { dedupKey } from './dedup.js';
-import { MongoEventStore, type StoredEvent } from './events.js';
+import { connectEvents, MongoEventStore, type StoredEvent } from './events.js';
 import type { SourceConfig } from '../config/sources.js';
 
 const source: SourceConfig = { provider: 'github', secret: 'fixture' };
@@ -63,6 +63,7 @@ describe.skipIf(!uri)('MongoDB duplicate detection', () => {
     await db?.dropDatabase();
     await client?.close();
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it('stores one immutable event across simultaneous provider retries', async () => {
     const first = event('{}', 'fixture');
@@ -108,5 +109,33 @@ describe.skipIf(!uri)('MongoDB duplicate detection', () => {
     const retry = event('{ }', 'historic');
     expect(await store.insert(retry, dedupKey(retry, source))).toEqual({ id: original._id, duplicate: true });
     expect(await store.events.findOne({ _id: original._id })).toEqual(original);
+    await store.initializeDedup(new Map([['github', source]]));
+    expect(await store.events.countDocuments()).toBe(1);
+  });
+
+  it('rejects incompatible reserved event keys and preserves underlying write failures', async () => {
+    const original = event('{}', 'fixture');
+    const key = dedupKey(original, source);
+    await db.collection<{ _id: string; source: string; eventId: string }>('eventKeys').insertOne({
+      _id: key.hash, source: 'other', eventId: original._id,
+    });
+    await expect(store.insert(original, key)).rejects.toThrow('Event key unavailable');
+    await db.collection('eventKeys').deleteMany({});
+    vi.spyOn(store.events, 'insertOne').mockRejectedValueOnce(new Error('write failed'));
+    await expect(store.insert(original, key)).rejects.toThrow('write failed');
+  });
+
+  it('does not mask a duplicate event identifier belonging to a different source', async () => {
+    const original = event('{}', 'fixture');
+    await store.insert({ ...original, source: 'other' });
+    await expect(store.insert(original, dedupKey(original, source))).rejects.toMatchObject({ code: 11000 });
+    expect(await store.listDuplicates()).toEqual([]);
+  });
+
+  it('connects and shuts down an independently owned event-store client', async () => {
+    const connected = await connectEvents(uri!, db.databaseName);
+    try { await connected.insert(event('{}')); }
+    finally { await connected.onApplicationShutdown(); }
+    expect(await store.events.countDocuments()).toBe(1);
   });
 });

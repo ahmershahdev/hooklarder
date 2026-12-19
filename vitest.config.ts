@@ -23,11 +23,11 @@ export default defineConfig({
       exclude: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/*.d.ts'],
       reporter: ['text', 'json-summary', 'json', 'html'],
       thresholds: process.env.CI ? {
-        branches: 80,
-        statements: 82,
-        functions: 91,
-        lines: 85,
-      } : { branches: 65, statements: 62, functions: 65, lines: 63 },
+        branches: 86,
+        statements: 90,
+        functions: 93,
+        lines: 93,
+      } : { branches: 71, statements: 70, functions: 67, lines: 71 },
     },
   },
 });
