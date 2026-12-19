@@ -1,10 +1,10 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createWebServer, noncePlaceholder } from './server.js';
 
 let directory: string;
@@ -40,7 +40,8 @@ beforeEach(async () => {
     calls.push({ ...(request.url ? { path: request.url } : {}),
       ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
       ...(request.headers['if-match'] ? { version: request.headers['if-match'] } : {}) });
-    response.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+    if (request.url === '/api/empty') response.writeHead(204).end();
+    else response.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
   });
   web = createWebServer({ directory, apiOrigin: await listen(backend), publicOrigin, requestsPerMinute: 2 });
   url = await listen(web);
@@ -72,11 +73,71 @@ it('returns a branded 404 with a nonindexable HTML response', async () => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   for (const server of [web, backend]) {
     server?.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
   await rm(directory, { recursive: true, force: true });
+});
+
+it.each(['file:///tmp/fixture', 'https://example.test/path', 'https://user@example.test', 'https://example.test/?q=1'])('rejects an invalid origin', (invalid) => {
+  expect(() => createWebServer({ directory, apiOrigin: invalid, publicOrigin })).toThrow('HTTP(S) origins');
+});
+
+it('serves a token-mode session with no caching and resets the shared rate window', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const session = await fetch(url + '/auth/session');
+  expect(await session.json()).toEqual({ mode: 'token' });
+  expect(session.headers.get('cache-control')).toBe('no-store');
+  expect((await fetch(url + '/auth/unknown')).status).toBe(404);
+  expect((await fetch(url + '/auth/session')).status).toBe(429);
+  vi.setSystemTime(new Date(Date.now() + 60_001));
+  expect((await fetch(url + '/auth/session', { method: 'POST', body: '{}' })).status).toBe(400);
+  expect((await fetch(url + '/auth/session')).status).toBe(200);
+});
+
+it('rejects unsupported proxy methods and request bodies', async () => {
+  expect((await fetch(url + '/api/events', { method: 'PUT' })).status).toBe(405);
+  expect((await fetch(url + '/api/events', { method: 'POST', headers: { origin: publicOrigin }, body: 'fixture' })).status).toBe(400);
+  expect(calls).toEqual([]);
+});
+
+it('finishes an upstream response without a body', async () => {
+  const response = await fetch(url + '/api/empty');
+  expect(response.status).toBe(204);
+  expect(await response.text()).toBe('');
+});
+
+it('serves HEAD responses and reports unavailable resources without disclosing paths', async () => {
+  const head = await fetch(url + '/', { method: 'HEAD' });
+  expect(head.status).toBe(200);
+  expect(await head.text()).toBe('');
+  const missing = await fetch(url + '/unknown', { method: 'HEAD' });
+  expect(missing.status).toBe(404);
+  expect(await missing.text()).toBe('');
+  expect((await fetch(url, { method: 'POST' })).status).toBe(405);
+  expect((await fetch(url + '/favicon.svg')).status).toBe(404);
+  await mkdir(join(directory, 'favicon.svg'));
+  const broken = await fetch(url + '/favicon.svg');
+  expect(broken.status).toBe(503);
+  expect(await broken.json()).toEqual({ message: 'Resource unavailable' });
+});
+
+it('handles missing request metadata and destroys a response whose headers were already sent', async () => {
+  const server = createWebServer({ directory, apiOrigin: 'http://127.0.0.1:1', publicOrigin: 'http://localhost' });
+  const handle = server.listeners('request')[0] as (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+  const mockResponse = () => ({ setHeader: vi.fn(), writeHead: vi.fn().mockReturnThis(), end: vi.fn(), destroy: vi.fn(), headersSent: false });
+  const response = mockResponse();
+  await handle({ method: 'GET', headers: {}, socket: {} } as IncomingMessage, response as unknown as ServerResponse);
+  expect(response.writeHead).toHaveBeenCalledWith(200, expect.anything());
+  expect(response.setHeader).not.toHaveBeenCalledWith('Strict-Transport-Security', expect.anything());
+  const auth = mockResponse();
+  await handle({ method: 'GET', url: '/auth/session', headers: {}, socket: {} } as IncomingMessage, auth as unknown as ServerResponse);
+  expect(auth.writeHead).toHaveBeenCalledWith(200, expect.anything());
+  const broken = { ...mockResponse(), headersSent: true };
+  await handle({ method: 'GET', url: '/favicon.svg', headers: {}, socket: {} } as IncomingMessage, broken as unknown as ServerResponse);
+  expect(broken.destroy).toHaveBeenCalledOnce();
 });
 
 it('uses unique response nonces and immutable caching only on hashed assets', async () => {

@@ -37,9 +37,11 @@ async function connect() {
 
 it('renders a connection failure and supports token sign-in recovery', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({}, 503)));
-  root.render(<App/>);
+  const reload = vi.fn();
+  root.render(<App reload={reload}/>);
   await expect.element(page.getByRole('alert')).toHaveTextContent('Could not connect to the workspace.');
-  await expect.element(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  expect(reload).toHaveBeenCalledOnce();
   root.unmount();
   root = createRoot(container);
   let attempts = 0;
@@ -141,4 +143,122 @@ it('requires identity-provider sign-in and handles sign-out failures', async () 
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ mode: 'oidc', authenticated: false })));
   root.render(<App/>);
   await expect.element(page.getByRole('alert')).toHaveTextContent('Sign-in failed. Try again.');
+});
+
+function deferred() {
+  let resolve!: (value: Response) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<Response>((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+
+it('mounts through the production entrypoint and avoids repeated pending credentials', async () => {
+  root.unmount();
+  container.id = 'root';
+  const login = deferred();
+  const fetcher = vi.fn(async (path: string) => path === '/auth/session' ? json({ mode: 'token' }) : login.promise);
+  vi.stubGlobal('fetch', fetcher);
+  root = (await import('./entry.js')).root;
+  await page.getByLabelText('API access token').fill(token);
+  const form = container.querySelector('form')!;
+  const input = form.querySelector('input')!;
+  input.name = 'unexpected';
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  expect(fetcher).toHaveBeenCalledOnce();
+  input.name = 'token';
+  await page.getByRole('button', { name: 'Open workspace' }).click();
+  await expect.element(page.getByRole('button', { name: /Connecting/ })).toBeDisabled();
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  login.reject('unexpected');
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Connection failed.');
+});
+
+it('ignores stale event lists and details and uses the OIDC CSRF token for replay', async () => {
+  const staleList = deferred();
+  const staleListError = deferred();
+  const staleDetail = deferred();
+  const staleDetailError = deferred();
+  const pendingReplay = deferred();
+  let lists = 0;
+  let details = 0;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === '/auth/session') return json({ mode: 'oidc', authenticated: true, role: 'operator', csrfToken: 'csrf-fixture' });
+    if (path === '/api/events/event-one') return ++details === 1 ? staleDetail.promise : staleDetailError.promise;
+    if (path === '/api/events/event-two') return json({ ...second, payload: { kind: 'json', value: {} }, deliveries: [] });
+    if (path.endsWith('/replay')) {
+      expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('csrf-fixture');
+      return pendingReplay.promise;
+    }
+    if (path.startsWith('/api/events?')) {
+      lists++;
+      if (lists === 1) return staleList.promise;
+      if (lists === 3) return staleListError.promise;
+      return json({ events: [first, second] });
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ ...matchMedia(query), matches: false }));
+  root.render(<App/>);
+  await expect.element(page.getByText(/Loading events/)).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect.element(page.getByRole('button', { name: /payment.succeeded/ })).toBeVisible();
+  staleList.resolve(json({ events: [] }));
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect.element(page.getByText(/Loading events/)).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect.element(page.getByRole('button', { name: /payment.succeeded/ })).toBeVisible();
+  staleListError.reject(new Error('stale list'));
+  await page.getByRole('button', { name: /payment.succeeded/ }).click();
+  await expect.element(page.getByText(/Loading details/)).toBeVisible();
+  await page.getByRole('button', { name: /payment.succeeded/ }).click();
+  await page.getByRole('button', { name: /payment.failed/ }).click();
+  await expect.element(page.getByRole('heading', { name: 'payment.failed' })).toBeVisible();
+  staleDetail.resolve(json({ ...first, payload: { kind: 'json', value: {} }, deliveries: [] }));
+  await page.getByRole('button', { name: /payment.succeeded/ }).click();
+  await page.getByRole('button', { name: /payment.failed/ }).click();
+  await expect.element(page.getByRole('heading', { name: 'payment.failed' })).toBeVisible();
+  staleDetailError.reject(new Error('stale details'));
+  const replay = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Replay event')!;
+  replay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  replay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(fetcher.mock.calls.filter(([path]) => path.endsWith('/replay'))).toHaveLength(1);
+  pendingReplay.reject('unexpected');
+  await expect.element(page.getByText('Replay failed.')).toBeVisible();
+  await expect.element(page.getByText('stale details')).not.toBeInTheDocument();
+});
+
+it('opens format history from a deep link, navigates between screens and handles an unexpected logout failure', async () => {
+  location.hash = '#formats';
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    if (path === '/auth/session') return json({ mode: 'oidc', authenticated: true, role: 'viewer', csrfToken: 'csrf' });
+    if (path === '/auth/logout') throw 'unexpected';
+    if (path.startsWith('/api/events?')) return json({ events: [] });
+    return json([]);
+  }));
+  root.render(<App/>);
+  await expect.element(page.getByRole('heading', { name: 'Format history' })).toBeVisible();
+  await page.getByRole('link', { name: 'Events' }).click();
+  await expect.element(page.getByRole('heading', { name: 'Events' })).toBeVisible();
+  await page.getByRole('link', { name: 'Format history' }).click();
+  await expect.element(page.getByRole('heading', { name: 'Format history' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Could not sign out.');
+});
+
+it.each([false, true])('ignores a session response after the application unmounts (%s)', async (reject) => {
+  const session = deferred();
+  const fetcher = vi.fn(() => session.promise);
+  vi.stubGlobal('fetch', fetcher);
+  root.render(<App/>);
+  await expect.element(page.getByText('Connecting to workspace...')).toBeVisible();
+  root.unmount();
+  if (reject) session.reject(new Error('obsolete session'));
+  else session.resolve(json({ mode: 'token' }));
+  await session.promise.catch(() => undefined);
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  expect(container.childElementCount).toBe(0);
+  root = createRoot(container);
 });

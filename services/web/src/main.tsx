@@ -241,7 +241,7 @@ function Console({ token, disconnect, canOperate, csrfToken }: {
 type AuthSession = { mode: 'token' } | { mode: 'oidc'; authenticated: false } |
   { mode: 'oidc'; authenticated: true; role: 'viewer' | 'operator'; csrfToken: string };
 
-export function App() {
+export function App({ reload = location.reload.bind(location) }: { reload?: () => void }) {
   const [credentials, setCredentials] = useState<{ token: string; canOperate: boolean }>();
   const [session, setSession] = useState<AuthSession>();
   const [error, setError] = useState('');
@@ -256,7 +256,7 @@ export function App() {
     return () => controller.abort();
   }, []);
   if (!session) return <main className="connect"><Brand/><div className="connect-panel">
-    {error ? <><p role="alert">{error}</p><button onClick={() => location.reload()}>Retry</button></>
+    {error ? <><p role="alert">{error}</p><button onClick={reload}>Retry</button></>
       : <p role="status">Connecting to workspace...</p>}</div></main>;
   if (session.mode === 'token') return credentials
     ? <Console {...credentials} disconnect={() => setCredentials(undefined)}/>

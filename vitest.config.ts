@@ -10,6 +10,7 @@ export default defineConfig({
         optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
         test: {
           name: 'browser',
+          testTimeout: 45_000,
           fileParallelism: false,
           sequence: { groupOrder: 1 },
           include: ['services/web/src/**/*.browser.test.tsx'],
@@ -23,10 +24,10 @@ export default defineConfig({
       exclude: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/*.d.ts'],
       reporter: ['text', 'json-summary', 'json', 'html'],
       thresholds: process.env.CI ? {
-        branches: 90,
-        statements: 93,
-        functions: 95,
-        lines: 95,
+        branches: 95,
+        statements: 98,
+        functions: 98,
+        lines: 98,
       } : { branches: 71, statements: 70, functions: 67, lines: 71 },
     },
   },

@@ -4,6 +4,12 @@ import { loginCookie, readSessionKey, SessionCookies, sessionCookie, validCsrf }
 
 afterEach(() => vi.useRealTimers());
 
+it.each([undefined, 'invalid', Buffer.alloc(31).toString('base64'), Buffer.alloc(32).toString('base64').replace(/=$/, '')])(
+  'rejects missing and noncanonical session keys', (key) => {
+    expect(() => readSessionKey(key)).toThrow('HOOKLARDER_SESSION_KEY');
+  },
+);
+
 it('binds a session to its encrypted cookie purpose, expiry and CSRF challenge', () => {
   vi.useFakeTimers();
   const key = randomBytes(32);

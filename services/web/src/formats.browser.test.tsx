@@ -122,3 +122,37 @@ it('bounds the displayed difference table for large schema changes', async () =>
   root.render(<FormatHistory token="viewer" canOperate={false}/>);
   await expect.element(page.getByText('Showing the first 200 of 201 differences.')).toBeVisible();
 });
+
+it('discards obsolete resource responses and prevents overlapping mutations', async () => {
+  let resolveList!: (value: Response) => void;
+  let rejectAlerts!: (reason: unknown) => void;
+  let rejectMutation!: (reason: unknown) => void;
+  const list = new Promise<Response>((resolve) => { resolveList = resolve; });
+  const alerts = new Promise<Response>((_resolve, reject) => { rejectAlerts = reject; });
+  const mutation = new Promise<Response>((_resolve, reject) => { rejectMutation = reject; });
+  let listRequests = 0;
+  let alertRequests = 0;
+  const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      expect(new Headers(init.headers).get('X-CSRF-Token')).toBeNull();
+      return mutation;
+    }
+    if (path === '/api/baselines?limit=100' && ++listRequests === 1) return list;
+    if (path === '/api/alerts?limit=20' && ++alertRequests === 1) return alerts;
+    return json(dataFor(path));
+  });
+  vi.stubGlobal('fetch', fetcher);
+  root.render(<FormatHistory token="operator"/>);
+  await expect.element(page.getByText('Loading baselines...')).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect.element(page.getByRole('rowheader', { name: '/amount' })).toBeVisible();
+  resolveList(json([]));
+  rejectAlerts(new Error('obsolete alerts'));
+  const approve = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Approve shape')!;
+  approve.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  approve.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+  rejectMutation('unexpected');
+  await expect.element(page.getByText('Could not update baseline.')).toBeVisible();
+  await expect.element(page.getByText('obsolete alerts')).not.toBeInTheDocument();
+});
