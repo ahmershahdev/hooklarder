@@ -12,6 +12,13 @@
 </div>
 <!-- markdownlint-enable MD033 -->
 
+## Project portfolio
+
+- [Project page and screenshots](https://ahmershah.dev/projects/hooklarder)
+- [Narrated walkthrough](https://ahmershah.dev/projects/hooklarder/walkthrough-720.mp4)
+- [Engineering article](https://ahmershah.dev/blogs/a-webhook-success-response-is-a-durability-promise)
+- [Architecture and implementation case study](https://ahmershah.dev/blogs/hooklarder-case-study-durable-webhooks)
+
 ## Screenshots
 
 The self-hosted interface with synthetic fixture events and redacted payload samples.
