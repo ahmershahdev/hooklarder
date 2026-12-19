@@ -6,11 +6,16 @@ export default defineConfig({
     maxWorkers: 4,
     projects: [
       { test: { name: 'node', exclude: [...configDefaults.exclude, '**/*.browser.test.tsx'] } },
-      { test: {
-        name: 'browser',
-        include: ['services/web/src/**/*.browser.test.tsx'],
-        browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] },
-      } },
+      {
+        optimizeDeps: { include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
+        test: {
+          name: 'browser',
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
+          include: ['services/web/src/**/*.browser.test.tsx'],
+          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] },
+        },
+      },
     ],
     coverage: {
       provider: 'v8',
