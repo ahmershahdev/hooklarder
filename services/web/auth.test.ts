@@ -94,3 +94,17 @@ it('rejects callbacks lacking the encrypted browser transaction', async () => {
   expect(response.headers.get('location')).toBe('/app/?auth=failed');
   expect(finish).not.toHaveBeenCalled();
 });
+
+it('returns anonymous session state and rejects unknown authentication routes', async () => {
+  const session = await fetch(base + '/auth/session');
+  expect(await session.json()).toEqual({ mode: 'oidc', authenticated: false });
+  expect((await fetch(base + '/auth/unknown')).status).toBe(404);
+});
+
+it('requires distinct, valid upstream credentials for OIDC', () => {
+  const provider = { begin: vi.fn(), finish: vi.fn() };
+  expect(() => new AuthGateway(provider, new SessionCookies(randomBytes(32)), origin, { viewer: operator, operator }))
+    .toThrow('Distinct viewer and operator API tokens');
+  expect(() => new AuthGateway(provider, new SessionCookies(randomBytes(32)), origin, { viewer: 'invalid', operator }))
+    .toThrow('Distinct viewer and operator API tokens');
+});
