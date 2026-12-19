@@ -33,6 +33,25 @@ December 18, 2026 used an Ubuntu runner with 4 Docker CPUs, 15.61 GiB Docker mem
 | Verified original delivery outcomes | 600 / 600 |
 | Repeated handler requests observed | 0 |
 
+The [December 19, 2026 stress run](https://github.com/ahmershahdev/hooklarder/actions/runs/50511609065)
+used the minimal Debian-based runtime image and the same Docker runner resource class.
+
+| Measure | Standard profile | Stress profile |
+| --- | ---: | ---: |
+| Concurrent clients | 16 | 64 |
+| Steady-state events | 500 | 2,000 |
+| Intake throughput | 827.13 events/s | 819.40 events/s |
+| Intake latency p50 / p95 / p99 | 16.16 / 37.89 / 73.80 ms | 72.01 / 130.72 / 250.56 ms |
+| Handler arrival throughput | 90.96 events/s | 85.01 events/s |
+| Handler arrival p50 / p95 / p99 | 2,729 / 4,867 / 4,899 ms | 10,421 / 20,089 / 21,093 ms |
+| Events accepted and delivered during recovery | 100 / 100 | 250 / 250 |
+| Recovery time | 2.15 s | 4.33 s |
+| Verified original delivery outcomes | 600 / 600 | 2,250 / 2,250 |
+| Repeated handler requests observed | 0 | 0 |
+
+Intake outpaces the single courier at both concurrency levels. The longer handler arrival times indicate
+queue accumulation, so courier capacity and queue depth are useful scaling signals.
+
 These measurements use synthetic small payloads, a local fast handler, and single-instance services. The
 durable publisher scans its MongoDB outbox in batches, so handler arrival throughput differs from intake
 throughput. Delivery remains at least once and the observed repeat count may vary across recovery runs.

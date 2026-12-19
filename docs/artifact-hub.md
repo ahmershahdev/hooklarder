@@ -31,20 +31,20 @@ signature badge.
 
 Starting with v1.0.1, the tagged Images workflow builds and signs chart and task files with Sigstore. Download the
 chart, task, matching `.sigstore.json` bundles and catalog checksums from the
-[release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.1).
+[release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3).
 
 ```sh
-sha256sum -c hooklarder-1.0.1.catalog-checksums.sha256
-for artifact in hooklarder-1.0.1.tgz hooklarder-replay-1.0.1.yaml; do
+sha256sum -c hooklarder-1.0.3.catalog-checksums.sha256
+for artifact in hooklarder-1.0.3.tgz hooklarder-replay-1.0.3.yaml; do
   cosign verify-blob --bundle "$artifact.sigstore.json" \
-    --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.1 \
+    --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.3 \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com "$artifact"
 done
 ```
 
-Install a verified chart with `helm upgrade --install hooklarder ./hooklarder-1.0.1.tgz` after provisioning the
+Install a verified chart with `helm upgrade --install hooklarder ./hooklarder-1.0.3.tgz` after provisioning the
 [required dependencies and Secrets](../charts/hooklarder/README.md). Install the verified Tekton manifest with
-`kubectl apply -f hooklarder-replay-1.0.1.yaml` in the task namespace.
+`kubectl apply -f hooklarder-replay-1.0.3.yaml` in the task namespace.
 
 ## Helm provenance
 
@@ -52,8 +52,15 @@ Download the chart and its matching `.tgz.prov` file from the release. Helm 4.3 
 [ASCII-armored public key](../charts/repository/hooklarder-release-signing.asc) directly.
 
 ```sh
-helm verify hooklarder-1.0.1.tgz --keyring hooklarder-release-signing.asc
+helm verify hooklarder-1.0.3.tgz --keyring hooklarder-release-signing.asc
 ```
 
 The release-signing key fingerprint is `2B13464D591DDFF2F8ED3E62E08A4AFDF9804DCE`. The provenance binds
 the exact chart archive digest to the signing key. The Sigstore bundle remains independently verifiable.
+
+## Image vulnerability reports
+
+The [Image security workflow](https://github.com/ahmershahdev/hooklarder/actions/workflows/image-security.yml)
+scans each signed release architecture and retains complete Trivy JSON reports. The 1.0.3 release check
+reported zero high or critical findings on either architecture. Medium and low findings without available fixes
+remain visible in the [scan output](https://github.com/ahmershahdev/hooklarder/actions/runs/50512528976).

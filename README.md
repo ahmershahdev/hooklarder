@@ -117,9 +117,9 @@ the first sign of a format change is still a broken handler.
 
 ## Status
 
-The [v1.0.1 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.1) is published with verified
-multi-architecture images, a signed offline archive, Helm chart and Tekton replay task. It includes intake abuse
-protection, precompressed assets and the public documentation site.
+The [v1.0.3 release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3) is published with verified
+multi-architecture images, a signed offline archive, Helm OpenPGP provenance and a signed Tekton replay task.
+It includes intake abuse protection, precompressed assets, a minimal Node.js runtime and public documentation.
 
 The intake service now stores raw webhook bytes and headers in MongoDB before acknowledging receipt.
 GitHub, generic, Stripe, Shopify and Standard Webhooks v1 HMAC signatures are verified before intake stores any data.
@@ -421,22 +421,26 @@ verified, anonymously accessible image `ghcr.io/ahmershahdev/hooklarder:1.0.0` a
 `sha256:2935016e4d56f6197cb5675982ecc9c51686ed2d25fb7dc606e8987e9ff86ea8`.
 The [v1.0.1 tagged build](https://github.com/ahmershahdev/hooklarder/actions/runs/50347061733) also signs and
 verifies the Helm chart and Tekton manifest using the same GitHub Actions OIDC identity.
+The [v1.0.3 release image scan](https://github.com/ahmershahdev/hooklarder/actions/runs/50512528976) independently
+checked both architectures for vulnerabilities. It reported zero high or critical findings and retained the full reports.
+The verified [release build](https://github.com/ahmershahdev/hooklarder/actions/runs/50512116966) published image digest
+`sha256:1053c2534104dcb03143b719142b654e942bd4921a362a29d36281fe5e9ed3c6`.
 If the GitHub Container Registry package is private, configure registry authentication or chart `imagePullSecrets`.
 Release builds also produce a multi-architecture OCI archive, a Sigstore verification bundle and checksums for
 installation in environments without registry access.
 
-For the v1.0.0 archive, download `hooklarder-1.0.0.oci.tar`, its `.sigstore.json` bundle and checksums from the
-[release page](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.0). Verify and load the archive:
+For the v1.0.3 archive, download `hooklarder-1.0.3.oci.tar`, its `.sigstore.json` bundle and checksums from the
+[release page](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3). Verify and load the archive:
 
 ```sh
-sha256sum -c hooklarder-1.0.0.checksums.sha256
-cosign verify-blob --bundle hooklarder-1.0.0.oci.tar.sigstore.json \
-  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.0 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com hooklarder-1.0.0.oci.tar
-kind load image-archive hooklarder-1.0.0.oci.tar --name <cluster>
+sha256sum -c hooklarder-1.0.3.checksums.sha256
+cosign verify-blob --bundle hooklarder-1.0.3.oci.tar.sigstore.json \
+  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.3 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com hooklarder-1.0.3.oci.tar
+kind load image-archive hooklarder-1.0.3.oci.tar --name <cluster>
 ```
 
-Use `image.repository=hooklarder`, `image.tag=1.0.0` and `image.pullPolicy=Never` in the Helm chart
+Use `image.repository=hooklarder`, `image.tag=1.0.3` and `image.pullPolicy=Never` in the Helm chart
 for the loaded image.
 
 ## Stack
