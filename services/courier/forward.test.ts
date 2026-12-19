@@ -94,3 +94,13 @@ it('returns a continuation cursor at the limit and rejects repeated cursors', as
   await expect(forwardEvents(client, { port: 3000, path: '/', limit: 1, filters: new URLSearchParams() }, report))
     .rejects.toThrow('repeated cursor');
 });
+
+it('bounds pagination to one hundred pages even if filtering returns no events', async () => {
+  const client = new ApiClient('http://127.0.0.1:1', randomBytes(32).toString('base64url'));
+  let pages = 0;
+  const request = vi.spyOn(client, 'request').mockImplementation(async <T>() => ({ events: [], nextCursor: 'cursor-' + ++pages }) as T);
+  const report = vi.fn();
+  expect(await forwardEvents(client, { port: 3000, path: '/', limit: 1, filters: new URLSearchParams() }, report))
+    .toEqual({ delivered: 0, failed: 0, nextCursor: 'cursor-100' });
+  expect(request).toHaveBeenCalledTimes(100);
+});

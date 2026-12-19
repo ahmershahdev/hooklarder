@@ -23,11 +23,12 @@ export default defineConfig({
       include: ['packages/**/*.{ts,tsx}', 'services/**/*.{ts,tsx}'],
       exclude: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/*.d.ts'],
       reporter: ['text', 'json-summary', 'json', 'html'],
-      thresholds: process.env.CI ? {
-        branches: 95,
-        statements: 98,
-        functions: 98,
-        lines: 98,
+      thresholds: process.env.CI || (process.env.HOOKLARDER_TEST_MONGODB_URI && process.env.HOOKLARDER_TEST_NATS_URL) ? {
+        branches: 100,
+        statements: 100,
+        functions: 100,
+        lines: 100,
+        perFile: true,
       } : { branches: 71, statements: 70, functions: 67, lines: 71 },
     },
   },

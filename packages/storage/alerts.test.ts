@@ -159,4 +159,24 @@ describe.skipIf(!uri)('MongoDB schema alerts', () => {
     await alerts.scan();
     expect(await db.collection('schemaInspections').countDocuments()).toBe(0);
   });
+
+  it('does not produce a difference for an observation received before a baseline reset', async () => {
+    await observe({ id: 1 }, 1);
+    const baseline = (await baselines.list())[0]!;
+    await baselines.reset(baseline._id, baseline.version, new Date(10));
+    const old = await observe({ id: 'fixture' }, 2);
+    await alerts.scan();
+    expect(await alerts.list()).toEqual([]);
+    expect(await db.collection<{ _id: string; changeCount: number }>('schemaInspections').findOne({ _id: old._id }))
+      .toMatchObject({ changeCount: 0 });
+  });
+
+  it('handles unreadable stored payloads and legacy alerts without a baseline event reference', async () => {
+    await observe({ id: 1 }, 1);
+    const changed = await observe({ id: 'fixture' }, 2);
+    await db.collection<StoredEvent>('events').updateOne({ _id: changed._id }, { $set: { body: new Binary(Buffer.from([0xff])) } });
+    await alerts.scan();
+    await db.collection<{ _id: string; baselineEventId?: string }>('schemaInspections').updateOne({ _id: changed._id }, { $unset: { baselineEventId: '' } });
+    expect(await alerts.list()).toMatchObject([{ first: { changes: [{ beforeSample: { json: '1' }, afterSample: { available: false } }] } }]);
+  });
 });

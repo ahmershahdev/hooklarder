@@ -84,11 +84,11 @@ export function FormatHistory({ token, canOperate = true, csrfToken }: { token: 
   const observationId = observationChoice || history?.data?.[0]?._id || '';
   const observation = useResource<Observation>(baselineId && observationId ? 'baselines/' + baselineId + '/observations/' + observationId : '', token, revision);
   const alerts = useResource<Alert[]>('alerts?limit=20', token, revision);
+  const canApprove = Boolean(baseline?.data && observation?.data?.shape && baseline.data.eventId !== observationId);
 
   async function update(action: 'approve' | 'reset') {
-    if (!baseline?.data || inFlight.current) return;
+    if (!baseline?.data || inFlight.current || (action === 'approve' && !canApprove)) return;
     if (action === 'reset' && !window.confirm('Reset this baseline? The next event will establish a new reference.')) return;
-    if (action === 'approve' && (!observation?.data?.shape || baseline.data.eventId === observationId)) return;
     inFlight.current = true;
     setBusy(true);
     setMessage('');
@@ -126,7 +126,7 @@ export function FormatHistory({ token, canOperate = true, csrfToken }: { token: 
                 <p className="muted">Current baseline version: {baseline?.data?.version ?? 'Loading...'}</p>
                 {observation?.data?.baselineVersion !== undefined && <p className="muted">Compared against version {observation.data.baselineVersion}</p>}</div>
                 {canOperate && <div className="format-actions">
-                  <button className="primary" disabled={busy || !baseline?.data || !observation?.data?.shape || baseline.data.eventId === observationId} onClick={() => void update('approve')}>{baseline?.data?.eventId === observationId ? 'Current baseline' : 'Approve shape'}</button>
+                  <button className="primary" disabled={busy || !canApprove} onClick={() => void update('approve')}>{baseline?.data?.eventId === observationId ? 'Current baseline' : 'Approve shape'}</button>
                   <button disabled={busy || !baseline?.data?.shape} onClick={() => void update('reset')}>Reset baseline</button>
                 </div>}</div>
               <p role="status" className="muted">{message}</p>

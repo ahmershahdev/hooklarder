@@ -62,8 +62,8 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 ## M6 Coverage hardening
 
 - [x] Measure coverage of all application TypeScript sources and enforce minimums in CI
-- [ ] Cover untested configuration, validation, and error paths
-- [ ] Cover storage and broker integration branches
-- [ ] Cover web console state transitions and startup paths
+- [x] Cover untested configuration, validation, and error paths
+- [x] Cover storage and broker integration branches
+- [x] Cover web console state transitions and startup paths
   - [x] Collect real Chromium coverage for the console and format history
-- [ ] Reach and enforce 100% branch, statement, function, and line coverage
+- [x] Reach and enforce 100% branch, statement, function, and line coverage
