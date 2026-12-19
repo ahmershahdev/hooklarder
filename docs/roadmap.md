@@ -55,6 +55,6 @@ Target: 2027-12-19. Someone else can install it from Artifact Hub.
 - [x] Load test with published throughput, latency and recovery numbers
 - [x] Backup, restore and upgrade guide
 - [x] kind demo with a provider that changes its format
-- [ ] Artifact Hub listings and the v1.0.0 release
+- [x] Artifact Hub listings and the v1.0.0 release
   - [x] Publish v1.0.0 and verify the public image, archive, Helm repository and Tekton catalog
   - [x] Register the validated Helm and Tekton catalogs in Artifact Hub

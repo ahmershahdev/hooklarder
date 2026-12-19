@@ -11,13 +11,20 @@ a JSON Schema and the Tekton task uses the `tekton.dev/v1` API.
 
 ## Registered repositories
 
-Both catalogs are registered in [Artifact Hub](https://artifacthub.io/packages/search?ts_query_web=hooklarder).
+Both catalogs are publicly indexed in Artifact Hub with Verified Publisher status:
+
+- [HookLarder Helm chart](https://artifacthub.io/packages/helm/hooklarder/hooklarder)
+- [HookLarder replay Tekton task](https://artifacthub.io/packages/tekton-task/hooklarder-tekton/hooklarder-replay)
+
 The Helm repository is named `hooklarder` and the Tekton repository is named `hooklarder-tekton`, using Git
 versioning on `main`. The registered repository IDs are in the
 [Helm metadata](../charts/repository/artifacthub-repo.yml) and [Tekton metadata](../tekton/artifacthub-repo.yml).
 
 The [official repository metadata instructions](https://artifacthub.io/docs/topics/repositories/#verified-publisher)
 describe how the indexing service uses these files to establish publisher verification.
+Artifact Hub grants Official status through a separate maintainer review. The released files use Sigstore
+signatures, which can be independently verified with the steps below. Artifact Hub's Helm signed badge uses
+Helm provenance files, and its Tekton task metadata does not expose a signature badge.
 
 ## Verify release artifacts
 
