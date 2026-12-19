@@ -14,8 +14,15 @@ describe('event search filter validation', () => {
 
   it.each([{ source: { $ne: '' } }, { 'source[$ne]': '' }, { status: 'invalid' },
     { field: '/data' }, { field: '/data', value: '{"$gt":0}' }, { from: 'invalid' }, { cursor: 'bad' },
+    { source: 'invalid source' }, { type: 'invalid type' }, { from: '2026-01-02', to: '2026-01-01' },
   ])('rejects invalid filters', (query) => {
     expect(() => parseEventFilters(query)).toThrow();
+  });
+
+  it('accepts valid date range and scalar filters', () => {
+    expect(parseEventFilters({ from: '2026-01-01', to: '2026-01-02' })).toEqual({
+      from: new Date('2026-01-01'), to: new Date('2026-01-02'),
+    });
   });
 });
 
@@ -48,6 +55,10 @@ it('passes authenticated event filters through the HTTP endpoint', async () => {
     expect(exported.headers.get('cache-control')).toBe('no-store');
     expect(await exported.json()).toEqual({ body: 'Zml4dHVyZQ==' });
     expect(exportEvent).toHaveBeenCalledWith(id);
+    exportEvent.mockResolvedValueOnce(null);
+    expect((await fetch(detailUrl + '/export', { method: 'POST', headers })).status).toBe(404);
+    detail.mockResolvedValueOnce({ id });
+    expect(await (await fetch(detailUrl, { headers })).json()).toEqual({ id });
   } finally {
     await app.close();
   }

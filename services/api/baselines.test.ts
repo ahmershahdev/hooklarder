@@ -65,4 +65,16 @@ describe('baseline API', () => {
     expect(store.reset).toHaveBeenCalledOnce();
     expect(store.getBaseline).not.toHaveBeenCalled();
   });
+
+  it('reports missing baselines and observations and validates observation details', async () => {
+    const { store, url } = await start();
+    store.getBaseline.mockResolvedValueOnce(null);
+    expect((await request(url + '/' + id)).status).toBe(404);
+    const observationUrl = url + '/' + id + '/observations/' + eventId;
+    expect((await request(observationUrl)).status).toBe(404);
+    store.getObservation.mockResolvedValueOnce({ _id: eventId, shape });
+    expect(await (await request(observationUrl)).json()).toMatchObject({ _id: eventId, shape });
+    store.approve.mockResolvedValueOnce({ result: 'not-found' });
+    expect((await request(url + '/' + id + '/approve/' + eventId, 'POST', '"1"')).status).toBe(404);
+  });
 });

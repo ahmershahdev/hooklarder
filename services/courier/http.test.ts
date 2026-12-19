@@ -33,6 +33,10 @@ afterEach(async () => {
 });
 
 describe('webhook delivery', () => {
+  it.each([undefined, 'file:///tmp/fixture', 'https://user:secret@example.test', 'https://example.test/#fragment'])('rejects an invalid destination before lookup', async (target) => {
+    await expect(sendWebhook(target === undefined ? {} : { target }, event, 'id')).rejects.toThrow(/Destination is missing|Invalid destination URL/);
+    expect(lookup).not.toHaveBeenCalled();
+  });
   it('sends the original bytes and stable identifiers to an allowed handler', async () => {
     const requests: { body: Buffer; eventId: string | undefined; deliveryId: string | undefined;
       provider: string | undefined; cookie: string | undefined; internal: string | string[] | undefined }[] = [];
