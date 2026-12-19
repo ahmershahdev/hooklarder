@@ -17,4 +17,11 @@ it('distinguishes missing, unavailable and truncated samples', () => {
   expect(sampleText({ available: false })).toBe('Unavailable');
   expect(sampleText({ available: true, present: false })).toBe('Missing');
   expect(sampleText({ available: true, present: true, json: '"fixture"', truncated: false })).toBe('"fixture"');
+  expect(sampleText({ available: true, present: true, json: '"fixture"', truncated: true })).toBe('"fixture"…');
+});
+
+it('labels the root and omits differences for an observation without a baseline', () => {
+  expect(pathLabel([])).toBe('(root)');
+  expect(observationChanges({ _id: 'event', source: 'checkout', eventType: 'payment',
+    status: 'observed', receivedAt: new Date(), shape: inferShape({ amount: 2 }) })).toEqual([]);
 });

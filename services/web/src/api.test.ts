@@ -38,3 +38,33 @@ it('uses the authenticated API role for token-based access', async () => {
   })));
   expect(await accessRole('fixture')).toBe('viewer');
 });
+
+it('uses session CSRF credentials and forwards the cancellation signal', async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response('{}'));
+  vi.stubGlobal('fetch', fetcher);
+  const signal = new AbortController().signal;
+  await api('baselines/id/reset', '', signal, { csrfToken: 'fixture', version: 0 });
+  expect(fetcher).toHaveBeenCalledWith('/api/baselines/id/reset', {
+    method: 'POST', headers: { 'X-CSRF-Token': 'fixture', 'If-Match': '"0"' },
+    signal, cache: 'no-store', credentials: 'same-origin',
+  });
+});
+
+it.each([[401, 'invalid or expired'], [409, 'record changed'], [429, 'Too many requests'], [503, 'Request failed (503)']])(
+  'reports API response %s', async (status, message) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status })));
+    await expect(api('events', 'fixture')).rejects.toThrow(message);
+  },
+);
+
+it.each(['operator', 'viewer'])('accepts the role %s', async (role) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { headers: { 'X-HookLarder-Role': role } })));
+  await expect(accessRole('fixture')).resolves.toBe(role);
+});
+
+it('rejects unknown and missing roles', async () => {
+  for (const headers of [new Headers({ 'X-HookLarder-Role': 'administrator' }), new Headers()]) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { headers })));
+    await expect(accessRole('fixture')).rejects.toThrow('did not provide an access role');
+  }
+});
