@@ -16,6 +16,7 @@ const project = 'hooklarder-test-' + randomBytes(6).toString('hex');
 const image = 'hooklarder-test:' + project;
 export const secret = randomBytes(32).toString('hex');
 export const token = randomBytes(32).toString('hex');
+const viewerToken = randomBytes(32).toString('hex');
 const environment = {
   ...env,
   HOOKLARDER_IMAGE: image,
@@ -23,6 +24,8 @@ const environment = {
   MONGO_APP_PASSWORD: randomBytes(32).toString('hex'),
   NATS_PASSWORD: randomBytes(32).toString('hex'),
   HOOKLARDER_API_TOKEN: token,
+  HOOKLARDER_VIEWER_TOKEN: viewerToken,
+  HOOKLARDER_TEST_SECRET: secret,
   HOOKLARDER_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
   HOOKLARDER_SOURCES: JSON.stringify({
     test: { provider: 'generic', secret, target: 'http://handler:3000/webhook', allowPrivate: true },
@@ -45,7 +48,7 @@ function createProject(name) {
     if (!binding) throw new Error('Expected a loopback-bound test port');
     return 'http://127.0.0.1:' + binding[1];
   };
-  return { compose, archive, address, down: () => compose('down', '--volumes', '--remove-orphans') };
+  return { compose, archive, address, down: () => compose('--profile', 'actors', 'down', '--volumes', '--remove-orphans') };
 }
 
 const primary = createProject(project);
