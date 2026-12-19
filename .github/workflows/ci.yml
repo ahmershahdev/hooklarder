@@ -50,6 +50,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
+      - run: node node_modules/@playwright/test/cli.js install --with-deps --only-shell chromium
       - run: docker run --rm -d --name hooklarder-ci-nats -p 127.0.0.1:4222:4222 nats:2.15.4-alpine -js
       - run: npm run test:coverage
         env:
