@@ -9,7 +9,7 @@ as the idempotency key so step retries reuse the run.
 Install on Tekton Pipelines 1.19.0 or a compatible later version:
 
 ```sh
-kubectl apply -f https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.3/tekton/hooklarder-replay/hooklarder-replay.yaml
+kubectl apply -f https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.4/tekton/hooklarder-replay/hooklarder-replay.yaml
 ```
 
 Supply a `hooklarder-api` Secret containing the operator token under key `token` in the TaskRun namespace.
@@ -17,15 +17,20 @@ The `image`, `api-url`, and `saved-set-id` parameters are required. Choose an im
 or load the public release archive into kind. Optional parameters select an alternative Secret or key and the
 maximum replay wait in seconds (default 1800). Use a TaskRun timeout longer than the replay wait.
 
-To verify the signed manifest before installing it, download `hooklarder-replay-1.0.3.yaml` and its
-`.sigstore.json` bundle from the [release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.3).
+To verify the signed manifest before installing it, download `hooklarder-replay-1.0.4.yaml` and its
+`.sigstore.json` bundle from the [release](https://github.com/ahmershahdev/hooklarder/releases/tag/v1.0.4).
 
 ```sh
-cosign verify-blob --bundle hooklarder-replay-1.0.3.yaml.sigstore.json \
-  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.3 \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com hooklarder-replay-1.0.3.yaml
-kubectl apply -f hooklarder-replay-1.0.3.yaml
+cosign verify-blob --bundle hooklarder-replay-1.0.4.yaml.sigstore.json \
+  --certificate-identity https://github.com/ahmershahdev/hooklarder/.github/workflows/images.yml@refs/tags/v1.0.4 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com hooklarder-replay-1.0.4.yaml
+kubectl apply -f hooklarder-replay-1.0.4.yaml
 ```
+
+The task also includes a native Tekton Trusted Resources signature. Its [public ECDSA key](signing.pub)
+is published alongside the manifest. Configure a matching `VerificationPolicy` when using remote resolution
+to enforce the native signature before execution. See the [Tekton Trusted Resources guide](https://tekton.dev/docs/pipelines/trusted-resources/).
+The repository verifies the embedded signature against the official `tekton.dev/v1` task checksum in CI.
 
 ## Interface previews
 

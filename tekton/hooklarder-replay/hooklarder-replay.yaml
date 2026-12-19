@@ -3,7 +3,7 @@ kind: Task
 metadata:
   name: hooklarder-replay
   labels:
-    app.kubernetes.io/version: "1.0.3"
+    app.kubernetes.io/version: "1.0.4"
   annotations:
     tekton.dev/pipelines.minVersion: "1.19.0"
     tekton.dev/tags: webhooks,replay,testing
@@ -15,8 +15,8 @@ metadata:
         email: support@ahmershah.dev
     artifacthub.io/provider: ahmershahdev
     artifacthub.io/changes: |
-      - kind: changed
-        description: Align the replay task catalog with HookLarder 1.0.3 and its minimal runtime image.
+      - kind: security
+        description: Add a native Tekton Trusted Resources signature and a public verification key.
     artifacthub.io/screenshots: |
       - title: Webhook archive and delivery history
         url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/main/docs/screenshots/events.webp
@@ -35,6 +35,8 @@ metadata:
         url: https://github.com/ahmershahdev/hooklarder#replay-a-saved-set
       - name: support
         url: https://github.com/ahmershahdev/hooklarder/issues
+      - name: verification key
+        url: https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.4/tekton/hooklarder-replay/signing.pub
 spec:
   description: Replay a saved HookLarder event set and fail on any handler error.
   params:
