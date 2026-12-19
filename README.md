@@ -151,6 +151,10 @@ npm test
 npm run build
 ```
 
+Run `npm run test:coverage` to measure branch, statement, function and line coverage for application TypeScript
+sources, including files untouched by tests. CI runs this command with MongoDB and NATS and enforces the minimums
+in `vitest.config.ts`. The coverage report is available under `coverage/` and as a CI artifact.
+
 Install the pinned Playwright Chromium browser with `npx playwright install --only-shell chromium`,
 then run `npm run test:browser` after building. The suite checks desktop and mobile keyboard navigation,
 accessible control names and roles, WCAG contrast and other automated accessibility rules, and operator
