@@ -19,7 +19,7 @@ export class ApiClient {
   async request<T>(path: string, method: 'GET' | 'POST' = 'GET', idempotencyKey?: string, signal?: AbortSignal): Promise<T> {
     const url = new URL(path, this.origin);
     if (url.origin !== this.origin || !url.pathname.startsWith('/api/')) throw new Error('Invalid API request path');
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; ; attempt++) {
       const response = await fetch(url, {
         method, headers: { authorization: 'Bearer ' + this.token, ...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}) },
         redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
@@ -33,6 +33,5 @@ export class ApiClient {
       await response.body?.cancel();
       await delay((Number.isFinite(seconds) ? Math.max(0, Math.min(60, seconds)) : 1) * 1000, undefined, signal ? { signal } : {});
     }
-    throw new Error('API request limit exceeded');
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inferShape, mergeShapes, type Shape } from './shape.js';
+import { compareNames, inferShape, mergeShapes, type Shape } from './shape.js';
 
 function fields(shape: Shape) {
   const variant = shape.variants.find((item) => item.kind === 'object');
@@ -14,6 +14,11 @@ function items(shape: Shape) {
 }
 
 describe('event shape inference', () => {
+  it('compares identical names as equal', () => {
+    expect(compareNames('fixture', 'fixture')).toBe(0);
+    expect(compareNames('a', 'b')).toBe(-1);
+    expect(compareNames('b', 'a')).toBe(1);
+  });
   it('recognizes primitive, nullable and nested JSON fields', () => {
     const shape = inferShape({ active: true, count: 3, name: 'example', optional: null, metadata: { ok: false } });
     expect(fields(shape).map((field) => [field.name, field.shape.variants[0]?.kind])).toEqual([
