@@ -74,6 +74,17 @@ try {
   assert.throws(() => replaySet('compose-handler-error'), (error) =>
     error.status === 1 && /Handler errors: 1/.test(error.stdout));
   log('Saved set succeeded, then failed on a retried handler error');
+
+  compose('--profile', 'actors', 'up', '--no-build', '-d', '--scale', 'actor=5', 'actor');
+  try {
+    compose('--profile', 'actors', 'wait', 'actor');
+    const output = compose('--profile', 'actors', 'logs', '--no-color', 'actor');
+    assert.equal(output.match(/Completed actor /g)?.length, 5);
+    log(output);
+  } catch (error) {
+    log(compose('--profile', 'actors', 'logs', '--no-color', 'actor'));
+    throw error;
+  }
 } finally {
   cleanup();
 }

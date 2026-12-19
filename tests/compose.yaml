@@ -10,3 +10,16 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+  actor:
+    profiles: [actors]
+    image: ${HOOKLARDER_IMAGE:-hooklarder:local}
+    command: ["node", "/fixture/actor.mjs"]
+    environment:
+      HOOKLARDER_TEST_SECRET: ${HOOKLARDER_TEST_SECRET:-}
+      HOOKLARDER_API_TOKEN: ${HOOKLARDER_API_TOKEN:?Set HOOKLARDER_API_TOKEN}
+      HOOKLARDER_VIEWER_TOKEN: ${HOOKLARDER_VIEWER_TOKEN:-}
+    volumes:
+      - ./tests/fixtures/actor.mjs:/fixture/actor.mjs:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
