@@ -14,6 +14,15 @@ describe('NATS connection configuration', () => {
     });
   });
 
+  it.each(['https://localhost:4222', 'nats://', 'nats://localhost?token=fixture',
+    'nats://localhost/#fragment', 'nats://localhost/path'])('rejects unsupported connection URL %s', (url) => {
+    expect(() => connectionOptions(url)).toThrow('Invalid NATS_URL');
+  });
+
+  it('accepts a TLS endpoint with a root path', () => {
+    expect(connectionOptions('tls://localhost:4222/').servers).toBe('tls://localhost:4222/');
+  });
+
   it('rejects malformed configuration without exposing credentials', () => {
     expect(() => connectionOptions('invalid secret fixture')).toThrow('Invalid NATS_URL');
   });

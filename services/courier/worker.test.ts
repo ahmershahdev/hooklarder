@@ -52,4 +52,33 @@ describe('delivery processing', () => {
     store.finish.mockResolvedValue(false);
     expect(await processDelivery('delivery', store, sources, vi.fn().mockResolvedValue(200), () => now)).toBe(1000);
   });
+
+  it.each([null, 'delivered', 'dead'] as const)('acknowledges an absent or terminal unclaimable delivery %s', async (status) => {
+    const { store, delivery } = fixture();
+    store.claim.mockResolvedValue(null);
+    store.getDelivery.mockResolvedValue(status === null ? null : { ...delivery, status });
+    expect(await processDelivery('delivery', store, sources, vi.fn(), () => now)).toBeUndefined();
+    expect(store.finish).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { status: 'delivering', leaseUntil: new Date(now.getTime() + 2000), delay: 2000 },
+    { status: 'retrying', nextAttemptAt: new Date(now.getTime() + 1500), delay: 1500 },
+    { status: 'queued', delay: 250 },
+    { status: 'retrying', nextAttemptAt: new Date(now.getTime() - 1), delay: 250 },
+  ])('defers unclaimable active deliveries until due', async (current) => {
+    const { store, delivery } = fixture();
+    store.claim.mockResolvedValue(null);
+    store.getDelivery.mockResolvedValue({ ...delivery, ...current });
+    expect(await processDelivery('delivery', store, sources, vi.fn(), () => now)).toBe(current.delay);
+  });
+
+  it.each([null, { ...event, source: 'unknown' }])('marks missing payloads or destinations dead', async (stored) => {
+    const { store, delivery } = fixture();
+    store.getEvent.mockResolvedValue(stored);
+    const send = vi.fn();
+    expect(await processDelivery('delivery', store, sources, send, () => now)).toBeUndefined();
+    expect(send).not.toHaveBeenCalled();
+    expect(store.finish).toHaveBeenCalledWith(delivery, { status: 'dead', error: 'Event or destination is unavailable' }, now);
+  });
 });
