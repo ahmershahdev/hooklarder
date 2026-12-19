@@ -3,11 +3,13 @@ import { Buffer } from 'node:buffer';
 import { createHmac } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { log } from 'node:console';
+import { argv } from 'node:process';
 import { compose, address, waitFor, secret, token, cleanup, dockerInfo } from './compose-fixture.mjs';
 
-const concurrency = 16;
-const steadyEvents = 500;
-const outageEvents = 100;
+const stress = argv.includes('--stress');
+const concurrency = stress ? 64 : 16;
+const steadyEvents = stress ? 2000 : 500;
+const outageEvents = stress ? 250 : 100;
 const fetch = globalThis.fetch;
 
 function round(value) {

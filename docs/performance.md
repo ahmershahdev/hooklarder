@@ -8,6 +8,9 @@ local handler, and cleans it up after the run. It sends 500 signed 311–313 byt
 After the first batch is durably delivered, it kills the courier, accepts another 100 signed events while the
 courier is stopped, restarts it and waits for persisted delivery completion.
 
+Run `npm run test:load -- --stress` for the larger 64-client workload with 2,000 steady-state events
+and 250 events during the courier outage. CI runs both profiles against isolated Compose projects.
+
 The script compares every original body with the bytes received by the handler, checks stable event IDs, and
 counts repeated deliveries. Intake latency measures the time from sending an event until receiving its accepted
 event ID. Handler arrival latency includes queueing and network time. Intake throughput is the number of events
