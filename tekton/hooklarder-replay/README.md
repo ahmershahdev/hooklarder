@@ -27,10 +27,13 @@ cosign verify-blob --bundle hooklarder-replay-1.0.4.yaml.sigstore.json \
 kubectl apply -f hooklarder-replay-1.0.4.yaml
 ```
 
-The task also includes a native Tekton Trusted Resources signature. Its [public ECDSA key](signing.pub)
-is published alongside the manifest. Configure a matching `VerificationPolicy` when using remote resolution
-to enforce the native signature before execution. See the [Tekton Trusted Resources guide](https://tekton.dev/docs/pipelines/trusted-resources/).
+The task also includes a native Tekton Trusted Resources signature. Its
+[public ECDSA key][native-key] is published alongside the manifest. Configure a matching `VerificationPolicy`
+when using remote resolution to enforce the native signature before execution. See the
+[Tekton Trusted Resources guide](https://tekton.dev/docs/pipelines/trusted-resources/).
 The repository verifies the embedded signature against the official `tekton.dev/v1` task checksum in CI.
+
+[native-key]: https://raw.githubusercontent.com/ahmershahdev/hooklarder/v1.0.4/tekton/hooklarder-replay/signing.pub
 
 ## Interface previews
 
